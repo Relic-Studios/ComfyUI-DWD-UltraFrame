@@ -185,7 +185,9 @@ def _compute_piflow_sigmas(
 def _list_lora_adapters() -> tuple[list[str], str]:
     loras = folder_paths.get_filename_list("loras") or []
     for preferred in (
+        "DWD_Ultraframe.safetensors",
         "dwd_ultraframe.safetensors",
+        "custom_surgery/DWD_Ultraframe.safetensors",
         "custom_surgery/dwd_ultraframe.safetensors",
     ):
         if preferred in loras:
@@ -195,7 +197,7 @@ def _list_lora_adapters() -> tuple[list[str], str]:
             return loras, f
     if loras:
         return loras, loras[0]
-    return ["dwd_ultraframe.safetensors"], "dwd_ultraframe.safetensors"
+    return ["DWD_Ultraframe.safetensors"], "DWD_Ultraframe.safetensors"
 
 
 def _list_deseam_weights() -> list[str]:
@@ -250,7 +252,7 @@ class DWDUltraFrameLoader:
                     loras,
                     {
                         "default": default_lora,
-                        "tooltip": "Place dwd_ultraframe.safetensors into ComfyUI/models/loras/ (download from https://huggingface.co/zappaidan/DWD-UltraFrame).",
+                        "tooltip": "Place DWD_Ultraframe.safetensors into ComfyUI/models/loras/ (download from https://huggingface.co/zappaidan/DWD-UltraFrame).",
                     },
                 ),
                 "adapter_strength": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 2.0, "step": 0.05}),

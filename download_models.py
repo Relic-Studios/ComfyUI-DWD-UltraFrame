@@ -16,8 +16,8 @@ import pathlib
 import sys
 
 HF_REPO = "zappaidan/DWD-UltraFrame"
-FILENAME = "dwd_ultraframe.safetensors"
-EXPECTED_SHA256 = "ed3cefa7da309c82ed967c2869238c8ae4b3bce3ba50701bf7f0feadb0b66a36"
+FILENAME = "DWD_Ultraframe.safetensors"
+EXPECTED_SHA256 = "037677e5c852617980ff188f781745bac0bd95de836ab8dd8884032451167bda"
 
 
 def sha256_file(path: pathlib.Path) -> str:

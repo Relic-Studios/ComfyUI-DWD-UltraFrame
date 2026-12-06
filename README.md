@@ -6,7 +6,7 @@
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL%203.0-blue.svg)](LICENSE)
 [![ComfyUI](https://img.shields.io/badge/ComfyUI-v0.46%2B-brightgreen)](https://github.com/comfyanonymous/ComfyUI)
 
-`DWD UltraFrame` is a **`2.55 GB` drop-in mixed-precision adapter (`dwd_ultraframe.safetensors`)** and production ComfyUI node pack for **MiniMax H3 (`Singularity v1.3 INT8` or official `ref2va_pruned_bf16`)** that decodes **1080p and 2K synchronized audio-video directly from DiT hidden states (`SolH3DWDHead`) — with ZERO 5B Video VAE decode and ZERO post-processing.**
+`DWD UltraFrame` is a **`2.55 GB` drop-in mixed-precision adapter (`DWD_Ultraframe.safetensors`)** and production ComfyUI node pack for **MiniMax H3 (`Singularity v1.3 INT8` or official `ref2va_pruned_bf16`)** that decodes **1080p and 2K synchronized audio-video directly from DiT hidden states (`SolH3DWDHead`) — with ZERO 5B Video VAE decode and ZERO post-processing.**
 
 Built through pure real-4K Mode-Seeking DMD2 + DINOv2/VGG16 perceptual supervision on 100% real multi-domain footage (live-action 4K, high-FPS 2D anime sakuga, 3D CGI, stop-motion), `DWD UltraFrame` eliminates the severe glittering speckle, diagonal crackle, and `16×16` patch-grid artifacts of raw 2-step/4-step DWD adapters while running **faster than Base `pi-H3` 4-Step** in `2+1` mode on a single RTX 5090.
 
@@ -84,16 +84,16 @@ python download_models.py --comfy ../..
 
 | File | Size | Folder inside `ComfyUI/models/` | Source |
 | :--- | :---: | :--- | :--- |
-| **`dwd_ultraframe.safetensors`** | `2.55 GB` | `models/loras/` | [zappaidan/DWD-UltraFrame](https://huggingface.co/zappaidan/DWD-UltraFrame) |
+| **`DWD_Ultraframe.safetensors`** | `2.55 GB` | `models/loras/` | [zappaidan/DWD-UltraFrame](https://huggingface.co/zappaidan/DWD-UltraFrame) |
 | **`Minimax-h3_Singularity_ref2va_Pruned_v1.3_int8.safetensors`** *(or `minimax_h3_ref2va_pruned_bf16.safetensors`)* | `~25 GB` | `models/diffusion_models/` | Singularity INT8 / [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3) |
 | **`qwen3vl_32b_minimax_h3_int8_convrot.safetensors`** *(or `nvfp4_awq`)* | `~32 GB` | `models/text_encoders/` | [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3) |
 | **`minimax_h3_video_vae_fp16.safetensors`** *(ref/keyframe encode only)* | `~10 GB` | `models/vae/` | [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3) |
 | **`minimax_h3_audio_vae_fp32.safetensors`** | `~605 MB` | `models/vae/` | [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3) |
 | **`h3_upscaler_lms_v0.1.safetensors`** | `~1.1 GB` | `models/latent_upscale_models/` | [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3) |
 
-**SHA-256 (`dwd_ultraframe.safetensors`):**
+**SHA-256 (`DWD_Ultraframe.safetensors`):**
 ```text
-ed3cefa7da309c82ed967c2869238c8ae4b3bce3ba50701bf7f0feadb0b66a36
+037677e5c852617980ff188f781745bac0bd95de836ab8dd8884032451167bda
 ```
 
 ---
@@ -120,7 +120,7 @@ Every workflow is driven by **one single control node** — **`DWD UltraFrame Se
 - **`frames`**: Automatically snaps to MiniMax H3's exact `17k + 5` temporal grid (`73`=3.0s, `124`=5.2s, `192`=8.0s, `243`=10.1s, `362`=15.1s at 24 fps).
 
 ### Included Nodes
-- **`Load DWD UltraFrame Adapter` (`DWDUltraFrameLoader`)**: Loads `dwd_ultraframe.safetensors` (`524` tensors: `INT8 ConvRot` DiT + pure `FP16` `SolH3DWDHead`), sets native `MiniMaxH3SigmaShift (12.0 / 6.0)`, and configures fast `BlockSparseAttention("0, 1")` in one node.
+- **`Load DWD UltraFrame Adapter` (`DWDUltraFrameLoader`)**: Loads `DWD_Ultraframe.safetensors` (`524` tensors: `INT8 ConvRot` DiT + pure `FP16` `SolH3DWDHead`), sets native `MiniMaxH3SigmaShift (12.0 / 6.0)`, and configures fast `BlockSparseAttention("0, 1")` in one node.
 - **`DWD UltraFrame Setup (2+1 / 3+1 + Resolution)` (`DWDUltraFrameConfig`)**: All-in-one schedule & resolution planner outputting synced `low_width, low_height, high_width, high_height, frames, sigmas_stage1, sigmas_stage2`.
 - **`DWD UltraFrame Decode (Zero 5B VAE)` (`DWDUltraFrameDecode`)**: Decodes RGB video frames directly from `SolH3DWDHead` — completely bypassing MiniMax H3's 5B Video VAE decode.
 - **`DWD UltraFrame 6-Section Prompt Helper` (`DWDUltraFramePromptHelper`)**: Optional structured Context-IR prompt formatter for dialogue (`<d>[English] ... </d>`), soundscapes, and camera choreography.

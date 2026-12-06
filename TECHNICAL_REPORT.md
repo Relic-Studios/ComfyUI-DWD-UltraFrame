@@ -1,7 +1,7 @@
 # DWD UltraFrame — Technical Report & Phase-by-Phase Engineering Chronicle
 
-**Model Artifact:** `dwd_ultraframe.safetensors` (`2.55 GB`, `524` tensors, `12` INT8 ConvRot layers + pure `FP16` `SolH3DWDHead`, `0` non-finite tensors)  
-**SHA-256:** `ed3cefa7da309c82ed967c2869238c8ae4b3bce3ba50701bf7f0feadb0b66a36`  
+**Model Artifact:** `DWD_Ultraframe.safetensors` (`2.55 GB`, `524` tensors, `12` INT8 ConvRot layers + pure `FP16` `SolH3DWDHead`, `0` non-finite tensors)  
+**SHA-256:** `037677e5c852617980ff188f781745bac0bd95de836ab8dd8884032451167bda`  
 **ComfyUI Pack:** [`Relic-Studios/ComfyUI-DWD-UltraFrame`](https://github.com/Relic-Studios/ComfyUI-DWD-UltraFrame)  
 **Model Weights:** [`zappaidan/DWD-UltraFrame`](https://huggingface.co/zappaidan/DWD-UltraFrame)
 
@@ -74,6 +74,17 @@ Each iteration was gated by a **16-Scene Multi-Genre Gauntlet** (`01_Noir`, `02_
      - Reduced speckle to **`0.0 ppm` on `12 / 16` scenes** (and slashed `05_Shrine_F2L` speckle by **`-99.2%`**, `180.8 → 1.5 ppm`, and diagonal crackle by **`-96.5%`**, `354 → 12.3 ppm`).
    - **Why We Stopped at `Step 70` Instead of `Step 100`**: A follow-up 32-vote blind audit comparing `Step 70` vs `Step 100` confirmed `Step 100` reduced `grid_16px` further on `10_Pixar` and `15_DarkAnime`, **but** began over-crisping sunlit human pores on `08_PortraitECU_Day` (`2–0` over-sharpen flag by both judges), whereas **`Exp1D_Step70`** retained #1 overall organic 35mm skin/look wins (`11/32` vs `Step 100`'s `7/32`) with zero skin over-sharpening.
 
+### Phase 4 — Audio-DMD2 & Stage-2 `blocks.46..49` Audio Preservation (`Exp1E_AudioDMD2_sa6` — Released as `DWD_Ultraframe.safetensors`)
+
+Because MiniMax H3 is a single-stream joint-token MMDiT (audio and video share all `blocks.0..45` LoRAs and `blocks.46..49` weights), diagnosing high-frequency audio floor drift uncovered two exact causes:
+1. Earlier `Micro 2` real-4K pixel steps unfroze shared `blocks.46..49` with `0%` audio supervision while feeding pure Gaussian noise into the audio stream.
+2. Earlier Stage-1 audio supervision used weak posterior-mean MSE (`audio_weight = 0.05`) instead of score matching, while discarding the fake critic's already-computed audio velocity `af`.
+
+Controlled A/B human listening tests (`shift_audio = 6.0` vs `3.0` vs Stage-1 passthrough) confirmed that MiniMax H3 `pi-Flow`'s native **`shift_audio = 6.0`** sounds cleanest and preserves full acoustic presence. Starting directly from pure **`Exp1D_Step70`**, we ran **`Exp1E_AudioDMD2_sa6`** (`20` student steps after 6-step critic warmup at native `shift_audio = 6.0`):
+- **True Audio DMD2 (`a_x0_fake - a_x0_real`)** across `Micro 0 / 1 / 3` at **zero extra forward passes**, balanced via Step-1 gradient audit to **`22.6%`** of Stage-1 LoRA gradient (`0%` blurry posterior-mean MSE).
+- **Stage-2 `Micro 2` Real-Teacher Audio Velocity Lock (`blocks.46..49`)**, alternating quiet-floor and active-soundscape Stage-2 handoffs (`26.5%` of `blocks.46..49` tail gradient) — reducing Stage-2 audio velocity error **`C_s2aud` by `-67%` to `-81%`** (`0.208 → 0.039–0.069`) and restoring `10_Pixar` `>12 kHz` energy (`-43%`) directly back to `StockINT8` levels (`0.067% == 0.067%`), while preserving `Exp1D_Step70`'s organic real-4K visuals (`vgg=38, dino=105, seam=2.4, spk=2.2`, `C_spk = 0.0001–0.0006`).
+- Packaged as the single official release adapter **`DWD_Ultraframe.safetensors`** (`2.55 GiB`, `524` tensors, `12` INT8 ConvRot layers + pure `FP16` `SolH3DWDHead`).
+
 ---
 
 ## 3. Flagship Head-to-Head vs. Official Base `pi-H3` (Single RTX 5090)
@@ -111,6 +122,6 @@ Across all 6 production flagship benchmarks (`C1..C6`, identical prompts/seeds, 
 
 ## 5. Open Challenges & Next Releases (v1.1 Roadmap)
 
-1. **Audio-DMD2 & Stage-2 `blocks.46..49` Audio Preservation**: Because MiniMax H3 is a single-stream joint-token MMDiT, video pixel supervision in Stage 2 (`blocks.46..49`) without a paired Stage-2 audio velocity anchor can gently raise the high-frequency noise floor on very quiet scenes. We have already implemented and gradient-verified True Audio DMD2 (`a_x0_fake - a_x0_real`, `0` extra forward passes) + Stage-2 `blocks.46..49` real-teacher audio velocity locking for our upcoming v1.1 audio-polish release.
+1. **Extended Audio-DMD2 & Multi-Seed Audio Polish**: `DWD_Ultraframe.safetensors` ships with our first 20-step `shift_audio = 6.0` Audio-DMD2 + Stage-2 `blocks.46..49` audio velocity lock pass (`Exp1E_sa6_Step26`, cutting `C_s2aud` by `-67%` to `-81%`); a longer Audio-DMD2 pass with pure BF16 audio teacher decoupling (disabling `CinV2` on audio tokens) is planned for v1.1.
 2. **Sparse-Attention Boundary Tuning**: `DWDUltraFrameLoader` exposes `dense_blocks`, `sparse_tau`, and `sparse_start_percent` directly so users can trade +4–8% render time (`dense_blocks = "0, 1, 48, 49"`, `sparse_start_percent = 0.25`) to suppress rare `sol-attn` edge seams on flat skies.
 3. **Next-Gen Multi-Tile 4K/8K Upscaling**: Dedicated tiled latent & style-sink upscaling workflows are planned as a separate expansion module on top of `ComfyUI-DWD-UltraFrame`.
