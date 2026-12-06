@@ -9,15 +9,16 @@
 
 ## Executive Summary
 
-Decoder-Free Diffusion (`DWD`), pioneered by LakonLab's `pi-H3`, removes the multi-billion-parameter 3D Video VAE decode bottleneck by mapping final MiniMax H3 DiT hidden states directly to RGB pixels through a lightweight neural decoder head (`SolH3DWDHead`). While dramatically faster than full VAE decode, deploying stock 2-step and 4-step DWD adapters at 1080p/2K (`1440×2560`, `1920×1088`, `2560×1440`) across diverse production modalities (`T2V`, `I2V`, `F2L`, and multi-reference `R2V`) exposed five persistent failure modes:
+Decoder-Free Diffusion (`DWD`), pioneered by LakonLab's `pi-H3`, removes the multi-billion-parameter 3D Video VAE decode bottleneck by mapping final MiniMax H3 DiT hidden states directly to RGB pixels through a lightweight neural decoder head (`SolH3DWDHead`). While dramatically faster than full VAE decode, deploying stock `pi-H3` 2-step and 4-step DWD adapters at 1080p/2K (`1440×2560`, `1920×1088`, `2560×1440`) across diverse production modalities (`T2V`, `I2V`, `F2L`, and multi-reference `R2V`) exposed six persistent failure modes:
 
-1. **Glittering high-frequency speckle & diagonal micro-crackle** (`15–758 ppm` on forests, F2L foliage, I2V anime, and 5-reference cyberpunk scenes).
-2. **Visible `16×16` and `32×32` DWD patch-boundary seams** across smooth gradients, backlit hair, dark skies, and 3D CGI surfaces.
-3. **Temporal `4-frame` block shimmer** across MiniMax H3's `1 + 4k` frame boundary (`first_frame_proj_out` vs `proj_out`).
-4. **Train-test sparse-attention mismatch** when dense-trained adapters are run under fast `BlockSparseAttention("0, 1")`.
-5. **Catastrophic structural meltdowns** on stock `pi-H3` 2-step/4-step under demanding 8s I2V and 5s F2L trajectories.
+1. **Lack of `Ref2VA` (multi-reference) compatibility**: Official `pi-H3` was distilled from the T2V/FL2V branch rather than `Ref2VA`, causing severe identity drift, reference leakage, and speckle explosions (`577–607 ppm`) on multi-reference `R2V` scenes.
+2. **Glittering high-frequency speckle & diagonal micro-crackle** (`15–758 ppm` on forests, F2L foliage, I2V anime, and 5-reference cyberpunk scenes).
+3. **Visible `16×16` and `32×32` DWD patch-boundary seams** across smooth gradients, backlit hair, dark skies, and 3D CGI surfaces.
+4. **Temporal `4-frame` block shimmer** across MiniMax H3's `1 + 4k` frame boundary (`first_frame_proj_out` vs `proj_out`).
+5. **Train-test sparse-attention mismatch** when dense-trained adapters are run under fast `BlockSparseAttention("0, 1")`.
+6. **Catastrophic structural meltdowns** on stock `pi-H3` 2-step/4-step under demanding 8s I2V and 5s F2L trajectories.
 
-**`DWD UltraFrame v1.0`** resolves all five failures in a single portable **`2.55 GB`** adapter requiring **zero 5B Video VAE decode** and **zero post-processing (`deseam_strength = 0.0`)**.
+**`DWD UltraFrame`** — distilled directly from the **official stock MiniMax H3 `Ref2VA` teacher** (`minimax_h3_ref2va_pruned_int8_convrot` / `bf16`) — resolves all six failures in a single portable **`2.55 GiB`** adapter requiring **zero 5B Video VAE decode**, **zero post-processing (`deseam_strength = 0.0`)**, and **zero external custom-node dependencies** (`ComfyUI-DWD-UltraFrame` v1.1 runs 100% standalone on ComfyUI `v0.46+`, supporting RTX 3090 24 GB through RTX PRO 6000).
 
 ---
 

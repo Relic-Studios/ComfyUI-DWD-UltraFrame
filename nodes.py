@@ -1,8 +1,10 @@
-"""ComfyUI-DWD-UltraFrame — Production ComfyUI Node Pack for DWD UltraFrame (MiniMax H3 / pi-H3).
+"""ComfyUI-DWD-UltraFrame — Standalone Production ComfyUI Node Pack for DWD UltraFrame (MiniMax H3 Ref2VA).
+
+100% standalone on stock ComfyUI v0.46+ (zero external custom-node dependencies; ComfyUI-piFlow not required).
 
 Core user-friendly production nodes:
-  1. DWDUltraFrameLoader       — One-click loader for `dwd_ultraframe.safetensors` (+ native Sigma Shift + optional Sol-Attn).
-  2. DWDUltraFrameConfig       — One-click `2+1` / `3+1` / `1+1` schedule + Low-Res / High-Res / Frame-count planner.
+  1. DWDUltraFrameLoader       — One-click loader for `DWD_Ultraframe.safetensors` (+ native Sigma Shift + optional Sol-Attn).
+  2. DWDUltraFrameConfig       — One-click `2+1` / `3+1` / `1+1` schedule + Low-Res / High-Res / Frame-count planner (including RTX 3090 24 GB presets).
   3. DWDUltraFrameDecode       — Zero-VAE direct pixel decoder (`SolH3DWDHead`, zero 5B Video VAE decode).
   4. DWDUltraFramePromptHelper — Optional official 6-section MiniMax H3 Context-IR prompt builder.
 
@@ -13,7 +15,6 @@ License: GNU AGPL-3.0-or-later
 """
 from __future__ import annotations
 
-import hashlib
 import os
 import pathlib
 import sys
@@ -23,7 +24,17 @@ import folder_paths
 import comfy.model_management as mm
 import comfy.utils
 
+from .dwd_runtime import (
+    ADAPTER_KEY_RULES,
+    DWD_HEAD_PATCHES,
+    get_dwd_pixels as _builtin_get_dwd_pixels,
+    install_minimax_h3_lora_keys_hook,
+    load_adapter_module,
+    patch_model_with_adapter,
+)
 from .model import DWDDeSeam3DV2, extract_deseam_state_dict, refine_images_tensor
+
+install_minimax_h3_lora_keys_hook()
 
 HF_REPO_ID = "Relic-Studios/DWD-UltraFrame"
 HF_ADAPTER_FILENAME = "DWD_Ultraframe.safetensors"
@@ -36,7 +47,7 @@ os.makedirs(_DESEAM_DIR, exist_ok=True)
 folder_paths.add_model_folder_path("dwd_deseam3d", _DESEAM_DIR)
 
 # ---------------------------------------------------------------------------
-# Resolution & Schedule Presets (exact production parameters from RTX 5090 evals)
+# Resolution & Schedule Presets (RTX 3090 24GB, RTX 4090, RTX 5090, PRO 6000)
 # ---------------------------------------------------------------------------
 
 RESOLUTION_PRESETS: dict[str, tuple[int, int, int, int] | None] = {
@@ -45,6 +56,9 @@ RESOLUTION_PRESETS: dict[str, tuple[int, int, int, int] | None] = {
     "Landscape 2K (2560x1440 <- 1344x768)": (1344, 768, 2560, 1440),
     "Portrait 1080p (1088x1920 <- 768x1344)": (768, 1344, 1088, 1920),
     "Square 2K (1440x1440 <- 768x768)": (768, 768, 1440, 1440),
+    "RTX 3090 / 24GB Portrait 1080p (1088x1920 <- 576x1024)": (576, 1024, 1088, 1920),
+    "RTX 3090 / 24GB Landscape 1080p (1920x1088 <- 1024x576)": (1024, 576, 1920, 1088),
+    "RTX 3090 / 24GB Fast 720p (1280x704 <- 640x352)": (640, 352, 1280, 704),
     "Custom (use Low-Res & High-Res below)": None,
 }
 
@@ -90,25 +104,24 @@ def _snap_h3_frames(frames: int) -> int:
     return 17 * k + 5
 
 
-def _import_piflow_loader_parts():
-    """Locate ComfyUI-piFlow's adapter patching helpers without modifying ComfyUI-piFlow."""
-    for name, mod in list(sys.modules.items()):
-        if name.endswith("lakonlab_loaders") and hasattr(mod, "ADAPTER_KEY_RULES") and hasattr(mod, "DWD_HEAD_PATCHES"):
-            return mod
-    raise RuntimeError(
-        "ComfyUI-piFlow is required for DWD UltraFrame. "
-        "Install it into ComfyUI/custom_nodes/ComfyUI-piFlow from https://github.com/Lakonik/ComfyUI-piFlow"
-    )
-
-
-def _import_get_dwd_pixels():
-    """Locate ComfyUI-piFlow's get_dwd_pixels helper."""
-    for name, mod in list(sys.modules.items()):
-        if name.endswith("modules.architectures.dwd_head") and hasattr(mod, "get_dwd_pixels"):
-            return mod.get_dwd_pixels
-    raise RuntimeError(
-        "ComfyUI-piFlow is required for DWD UltraFrame Decode: could not find dwd_head.get_dwd_pixels."
-    )
+def _resolve_dwd_pixels(samples: dict):
+    """Fetch decoded RGB pixels from our built-in standalone DWD runtime,
+    falling back to an externally installed ComfyUI-piFlow runtime if a mixed workflow was used.
+    """
+    try:
+        return _builtin_get_dwd_pixels(samples)
+    except ValueError:
+        for name, mod in list(sys.modules.items()):
+            if (
+                name.endswith("modules.architectures.dwd_head")
+                and hasattr(mod, "get_dwd_pixels")
+                and mod.get_dwd_pixels is not _builtin_get_dwd_pixels
+            ):
+                try:
+                    return mod.get_dwd_pixels(samples)
+                except ValueError:
+                    continue
+        raise
 
 
 def _apply_h3_sigma_shift(model, shift_video: float, shift_audio: float):
@@ -232,7 +245,7 @@ def _ensure_ultraframe_adapter_path(adapter_name: str, auto_download: bool = Tru
             )
             return str(downloaded)
         except Exception:
-            req = urllib.request.Request(HF_ADAPTER_URL, headers={"User-Agent": "ComfyUI-DWD-UltraFrame/1.0.1"})
+            req = urllib.request.Request(HF_ADAPTER_URL, headers={"User-Agent": "ComfyUI-DWD-UltraFrame/1.1.0"})
             with urllib.request.urlopen(req) as resp, tmp_path.open("wb") as out_f:
                 total = int(resp.headers.get("Content-Length") or 0)
                 pbar = comfy.utils.ProgressBar(max(1, total // (1024 * 1024))) if total > 0 else None
@@ -295,11 +308,12 @@ def _pick_dtype(precision: str) -> torch.dtype:
 # ===========================================================================
 
 class DWDUltraFrameLoader:
-    """One-click production loader for `dwd_ultraframe.safetensors`.
+    """One-click standalone loader for `DWD_Ultraframe.safetensors` (no ComfyUI-piFlow required).
 
-    Patches your MiniMax H3 UNET (Singularity v1.3 INT8 or Official ref2va BF16) with DWD UltraFrame's
-    zero-speckle DiT LoRAs + blocks.46..49 + pure FP16 SolH3DWDHead, and automatically configures
-    MiniMax H3 Sigma Shift (12.0 / 6.0) and fast BlockSparseAttention ('0, 1').
+    Patches official stock MiniMax H3 Ref2VA (`minimax_h3_ref2va_pruned_int8_convrot.safetensors`
+    or `minimax_h3_ref2va_pruned_bf16.safetensors`) with DWD UltraFrame's Ref2VA-distilled DiT LoRAs,
+    blocks.46..49, and pure FP16 SolH3DWDHead, and automatically configures MiniMax H3 Sigma Shift
+    (12.0 / 6.0) and fast BlockSparseAttention ('0, 1') with automatic dense fallback on RTX 3090 (SM86).
     """
 
     @classmethod
@@ -400,27 +414,26 @@ class DWDUltraFrameLoader:
         sparse_start_percent: float = 0.0,
         auto_download_if_missing: bool = True,
     ):
-        ll = _import_piflow_loader_parts()
         image_model = model.model.model_config.unet_config.get("image_model")
-        if image_model not in ll.ADAPTER_KEY_RULES:
+        if image_model not in ADAPTER_KEY_RULES:
             raise ValueError(
                 f"DWD UltraFrame requires a MiniMax H3 base model (got {image_model!r}). "
-                "Use Minimax-h3_Singularity_ref2va_Pruned_v1.3_int8.safetensors or minimax_h3_ref2va_pruned_bf16.safetensors."
+                "Use official stock minimax_h3_ref2va_pruned_int8_convrot.safetensors or minimax_h3_ref2va_pruned_bf16.safetensors."
             )
-        key_mapping = ll.ADAPTER_KEY_RULES[image_model](model.model.model_config.unet_config)
+        key_mapping = ADAPTER_KEY_RULES[image_model](model.model.model_config.unet_config)
         adapter_path = _ensure_ultraframe_adapter_path(adapter_name, auto_download=auto_download_if_missing)
         adapter_sd = comfy.utils.load_torch_file(adapter_path, safe_load=True)
 
-        # Strip optional legacy DeSeam3D keys if present so ComfyUI-piFlow's strict head loader stays clean
+        # Strip optional legacy DeSeam3D keys if present so the strict head loader stays clean
         for k in [k for k in list(adapter_sd) if k.startswith("dwd_deseam3d.")]:
             adapter_sd.pop(k)
         dwd_sd = {k: adapter_sd.pop(k) for k in list(adapter_sd) if k.startswith("dwd_")}
 
-        model = ll.patch_model_with_adapter(model, adapter_sd, key_mapping, float(adapter_strength))
+        model = patch_model_with_adapter(model, adapter_sd, key_mapping, float(adapter_strength))
         if len(dwd_sd) > 0:
-            if image_model not in ll.DWD_HEAD_PATCHES:
-                raise ValueError(f"LakonLab DWD heads are not supported on {image_model} models")
-            model = ll.DWD_HEAD_PATCHES[image_model](model, dwd_sd, ll.load_adapter_module)
+            if image_model not in DWD_HEAD_PATCHES:
+                raise ValueError(f"DWD pixel heads are not supported on {image_model} models")
+            model = DWD_HEAD_PATCHES[image_model](model, dwd_sd, load_adapter_module)
 
         model = _apply_h3_sigma_shift(model, shift_video=shift_video, shift_audio=shift_audio)
         if enable_sparse_attention:
@@ -598,8 +611,7 @@ class DWDUltraFrameDecode:
     CATEGORY = "DWD UltraFrame"
 
     def decode(self, samples: dict):
-        get_dwd_pixels = _import_get_dwd_pixels()
-        return (get_dwd_pixels(samples),)
+        return (_resolve_dwd_pixels(samples),)
 
 
 class DWDUltraFramePromptHelper:
@@ -688,21 +700,20 @@ class DWDUnifiedAdapterLoader:
     CATEGORY = "DWD UltraFrame/Advanced"
 
     def load_unified(self, model, adapter_name: str, adapter_strength: float = 1.0, deseam_precision: str = "bf16"):
-        ll = _import_piflow_loader_parts()
         image_model = model.model.model_config.unet_config.get("image_model")
-        if image_model not in ll.ADAPTER_KEY_RULES:
-            raise ValueError(f"LakonLab adapters are not supported on {image_model} models")
-        key_mapping = ll.ADAPTER_KEY_RULES[image_model](model.model.model_config.unet_config)
-        adapter_path = folder_paths.get_full_path_or_raise("loras", adapter_name)
+        if image_model not in ADAPTER_KEY_RULES:
+            raise ValueError(f"DWD UltraFrame adapters are not supported on {image_model} models")
+        key_mapping = ADAPTER_KEY_RULES[image_model](model.model.model_config.unet_config)
+        adapter_path = _ensure_ultraframe_adapter_path(adapter_name, auto_download=True)
         adapter_sd = comfy.utils.load_torch_file(adapter_path, safe_load=True)
 
         deseam_sd = {k[len("dwd_deseam3d."):]: adapter_sd.pop(k) for k in list(adapter_sd) if k.startswith("dwd_deseam3d.")}
         dwd_sd = {k: adapter_sd.pop(k) for k in list(adapter_sd) if k.startswith("dwd_")}
-        model = ll.patch_model_with_adapter(model, adapter_sd, key_mapping, adapter_strength)
+        model = patch_model_with_adapter(model, adapter_sd, key_mapping, adapter_strength)
         if len(dwd_sd) > 0:
-            if image_model not in ll.DWD_HEAD_PATCHES:
-                raise ValueError(f"LakonLab DWD heads are not supported on {image_model} models")
-            model = ll.DWD_HEAD_PATCHES[image_model](model, dwd_sd, ll.load_adapter_module)
+            if image_model not in DWD_HEAD_PATCHES:
+                raise ValueError(f"DWD pixel heads are not supported on {image_model} models")
+            model = DWD_HEAD_PATCHES[image_model](model, dwd_sd, load_adapter_module)
 
         if "stem.weight" not in deseam_sd:
             return (model, None)
@@ -861,8 +872,7 @@ class DWDDecodePerfected:
         adaptive_r16_threshold: float = 1.08,
         adaptive_r16_ramp: float = 0.27,
     ):
-        get_dwd_pixels = _import_get_dwd_pixels()
-        raw_images = get_dwd_pixels(samples)
+        raw_images = _resolve_dwd_pixels(samples)
         if deseam_strength == 0.0 or deseam_model is None:
             return (raw_images,)
         refiner = DWDDeSeam3DRefine()

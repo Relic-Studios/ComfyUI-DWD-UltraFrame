@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """One-command verified model downloader for ComfyUI-DWD-UltraFrame.
 
-Downloads `dwd_ultraframe.safetensors` (2.55 GB, mixed INT8 ConvRot + pure FP16 SolH3DWDHead)
+Downloads `DWD_Ultraframe.safetensors` (2.55 GiB, mixed INT8 ConvRot + pure FP16 SolH3DWDHead)
 from Hugging Face (`Relic-Studios/DWD-UltraFrame`) directly into your ComfyUI `models/loras/` folder
 and verifies its SHA-256 checksum.
 

@@ -1,14 +1,19 @@
 # ComfyUI-DWD-UltraFrame
 
-**Production ComfyUI Node Pack & `2+1` / `3+1` Workflows for `DWD UltraFrame` — Zero-VAE 1080p/2K Audio-Video for MiniMax H3 (`pi-H3`)**
+**Standalone ComfyUI Node Pack & `2+1` / `3+1` Workflows for `DWD UltraFrame` — Ref2VA-Distilled Zero-VAE 1080p/2K Audio-Video for MiniMax H3**
 
+[![Comfy Registry](https://img.shields.io/badge/Comfy%20Registry-comfyui--dwd--ultraframe-00C49A)](https://registry.comfy.org/publishers/relic-studios/nodes/comfyui-dwd-ultraframe)
 [![Hugging Face Model](https://img.shields.io/badge/HuggingFace-Relic--Studios%2FDWD--UltraFrame-FFD21E?logo=huggingface&logoColor=black)](https://huggingface.co/Relic-Studios/DWD-UltraFrame)
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL%203.0-blue.svg)](LICENSE)
-[![ComfyUI](https://img.shields.io/badge/ComfyUI-v0.46%2B-brightgreen)](https://github.com/comfyanonymous/ComfyUI)
+[![ComfyUI](https://img.shields.io/badge/ComfyUI-v0.46%2B%20Standalone-brightgreen)](https://github.com/comfyanonymous/ComfyUI)
 
-`DWD UltraFrame` is a **`2.55 GB` drop-in mixed-precision adapter (`DWD_Ultraframe.safetensors`)** and production ComfyUI node pack for **MiniMax H3 (`Singularity v1.3 INT8` or official `ref2va_pruned_bf16`)** that decodes **1080p and 2K synchronized audio-video directly from DiT hidden states (`SolH3DWDHead`) — with ZERO 5B Video VAE decode and ZERO post-processing.**
+`DWD UltraFrame` is a **`2.55 GiB` drop-in mixed-precision adapter (`DWD_Ultraframe.safetensors`)** and **100% standalone ComfyUI node pack** (no `ComfyUI-piFlow` installation required!) for **official stock MiniMax H3 Ref2VA** (`minimax_h3_ref2va_pruned_int8_convrot.safetensors` or `minimax_h3_ref2va_pruned_bf16.safetensors`). It decodes **1080p and 2K synchronized audio-video directly from DiT hidden states (`SolH3DWDHead`) — with ZERO 5B Video VAE decode and ZERO post-processing.**
 
-Built through pure real-4K Mode-Seeking DMD2 + DINOv2/VGG16 perceptual supervision on 100% real multi-domain footage (live-action 4K, high-FPS 2D anime sakuga, 3D CGI, stop-motion), `DWD UltraFrame` eliminates the severe glittering speckle, diagonal crackle, and `16×16` patch-grid artifacts of raw 2-step/4-step DWD adapters while running **faster than Base `pi-H3` 4-Step** in `2+1` mode on a single RTX 5090.
+### Why `DWD UltraFrame`?
+- **Distilled Directly from MiniMax H3 `Ref2VA` (Fixes `pi-H3`'s Reference Gap)**: Official `pi-H3` was distilled on T2V/FL2V and degrades heavily on multi-reference conditioning. `DWD UltraFrame` is explicitly distilled from the **official MiniMax H3 `Ref2VA` teacher** — unlocking crisp, identity-locked **multi-reference `R2V` (1–9 reference images)** alongside `T2V`, `I2V`, and `F2L` in one `2.55 GiB` file.
+- **100% Standalone — Zero External Custom Nodes**: Bundles the MiniMax H3 DWD runtime cleanly inside `dwd_runtime/` (GNU AGPL-3.0-or-later, derived from LakonLab's `ComfyUI-piFlow`). Works out of the box on stock ComfyUI `v0.46+` with **no `ComfyUI-piFlow` dependency** and **zero extra pip packages**.
+- **0% Synthetic Sharpening — Pure Real-4K Mode-Seeking DMD2 + Audio-DMD2**: Eliminates the glittering speckle (`-96%` to `-100%`), diagonal crackle, and `16×16` patch-grid seams of raw DWD adapters while running **faster than Base `pi-H3` 4-Step** in `2+1` mode. Includes a dedicated `shift_audio = 6.0` Audio-DMD2 + Stage-2 `blocks.46..49` audio velocity lock pass (`-67%` to `-81%` Stage-2 audio velocity error).
+- **Runs on RTX 3090 (24 GB), RTX 4090 (24 GB), RTX 5090 (32 GB) & RTX PRO 6000 (96 GB)**: Built-in **RTX 3090 / 24 GB** resolution presets + automatic `sol-attn` → dense attention fallback on Ampere (SM86) + ~10 GB VRAM saved by skipping the 5B Video VAE decode.
 
 ![DWD UltraFrame Multi-Genre 2K Showcase](assets/DWD_UltraFrame_GenreShowcase_8Grid.jpg)
 
@@ -50,20 +55,30 @@ All timings measured end-to-end (including sampling, native FP16 latent upscale,
 
 ---
 
-## 30-Second Installation
+## GPU & VRAM Compatibility (Including RTX 3090 24 GB)
+
+Skipping MiniMax H3's 5B Video VAE decode saves **~10 GB of peak VRAM** compared to standard H3 pipelines, allowing `DWD UltraFrame` to run cleanly down to **24 GB consumer GPUs (RTX 3090 / RTX 4090)** via ComfyUI's built-in dynamic VRAM / block offloading:
+
+| GPU | VRAM / Arch | Recommended Base UNET & Text Encoder | Recommended Mode & Presets | Notes |
+| :--- | :---: | :--- | :--- | :--- |
+| **RTX 3090 / 3090 Ti** | `24 GB` (Ampere `SM86`) | `minimax_h3_ref2va_pruned_int8_convrot` + **`qwen3vl_32b_minimax_h3_nvfp4_awq`** | **`2+1 Fast`** · **`RTX 3090 / 24GB`** presets (`1280×704`, `1088×1920`, `1920×1088`, `73f–124f`) | ComfyUI `BlockSparseAttention` automatically falls back to dense SDPA/Flash on `SM86` (zero crashes). Use 32–64 GB system RAM for smooth ComfyUI dynamic VRAM offload (`64 GB` RAM also supports `2K` offload). |
+| **RTX 4090** | `24 GB` (Ada `SM89`) | `minimax_h3_ref2va_pruned_int8_convrot` + `qwen3vl_32b_minimax_h3_nvfp4_awq` | **`2+1 Fast`** · `1080p` (`73f–192f`) or `2K` (`73f–124f`) | Full `sol-attn` sparse acceleration supported natively. |
+| **RTX 5090** | `32 GB` (Blackwell `SM120`) | `minimax_h3_ref2va_pruned_int8_convrot` + `int8_convrot` (or `nvfp4_awq`) | **`2+1 Fast` & `3+1 Cinema`** · Full `2K` (`1440×2560`, `2560×1440`) up to `15s` (`362f`) | Flagship benchmark GPU (`45.6s` 5s 1080p, `68.1s` 5s 2K, `157.9s` 15s 1080p). |
+| **RTX PRO 6000 / H100 / H200** | `80–96+ GB` | `minimax_h3_ref2va_pruned_bf16` or `int8_convrot` | **`3+1 Cinema`** · Full `2K` `362f` (`15.1s`) + 9-ref R2V | Zero CPU offload needed; full `BF16` native option. |
+
+---
+
+## 30-Second Standalone Installation
 
 ### Prerequisites
-- **ComfyUI `v0.46+`** (with native MiniMax H3 & `BlockSparseAttention` support)
-- **`ComfyUI-piFlow`** installed in `ComfyUI/custom_nodes/ComfyUI-piFlow` ([Lakonik/ComfyUI-piFlow](https://github.com/Lakonik/ComfyUI-piFlow))
-- **GPU**: NVIDIA RTX 4090 / 5090 / RTX PRO 6000 (24–32 GB VRAM recommended for 1080p/2K `2+1` & `3+1`)
+- **ComfyUI `v0.46+`** (native MiniMax H3 support)
+- **Zero other custom nodes required!** *(No `ComfyUI-piFlow` installation needed — `ComfyUI-DWD-UltraFrame` v1.1+ bundles its own standalone DWD runtime, and remains 100% compatible if `ComfyUI-piFlow` is also installed.)*
 
-### Option A — ComfyUI Manager (Recommended)
-1. Open **ComfyUI Manager → Install via Git URL**
-2. Paste:
-   ```text
-   https://github.com/Relic-Studios/ComfyUI-DWD-UltraFrame.git
-   ```
-3. Restart ComfyUI.
+### Option A — Comfy Registry / ComfyUI Manager (Recommended)
+```bash
+comfy node install comfyui-dwd-ultraframe
+```
+Or in **ComfyUI Manager → Custom Nodes Manager**, search **`ComfyUI-DWD-UltraFrame`** (or install via Git URL `https://github.com/Relic-Studios/ComfyUI-DWD-UltraFrame.git`) and restart ComfyUI.
 
 ### Option B — Command Line (`git clone`)
 ```bash
@@ -74,7 +89,9 @@ git clone https://github.com/Relic-Studios/ComfyUI-DWD-UltraFrame.git
 
 ### Step 2 — Download the Model Weights
 
-**One-command verified download (SHA-256 checked):**
+**Automatic download inside ComfyUI:** All 4 bundled workflows include ComfyUI's native missing-model auto-download metadata, and `Load DWD UltraFrame Adapter` (`auto_download_if_missing = True`) automatically fetches `DWD_Ultraframe.safetensors` from Hugging Face on first run!
+
+**Or run the one-command SHA-256 verified downloader:**
 ```bash
 cd ComfyUI/custom_nodes/ComfyUI-DWD-UltraFrame
 python download_models.py --comfy ../..
@@ -84,12 +101,12 @@ python download_models.py --comfy ../..
 
 | File | Size | Folder inside `ComfyUI/models/` | Source |
 | :--- | :---: | :--- | :--- |
-| **`DWD_Ultraframe.safetensors`** | `2.55 GB` | `models/loras/` | [Relic-Studios/DWD-UltraFrame](https://huggingface.co/Relic-Studios/DWD-UltraFrame) |
-| **`Minimax-h3_Singularity_ref2va_Pruned_v1.3_int8.safetensors`** *(or `minimax_h3_ref2va_pruned_bf16.safetensors`)* | `~25 GB` | `models/diffusion_models/` | Singularity INT8 / [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3) |
-| **`qwen3vl_32b_minimax_h3_int8_convrot.safetensors`** *(or `nvfp4_awq`)* | `~32 GB` | `models/text_encoders/` | [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3) |
-| **`minimax_h3_video_vae_fp16.safetensors`** *(ref/keyframe encode only)* | `~10 GB` | `models/vae/` | [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3) |
-| **`minimax_h3_audio_vae_fp32.safetensors`** | `~605 MB` | `models/vae/` | [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3) |
-| **`h3_upscaler_lms_v0.1.safetensors`** | `~1.1 GB` | `models/latent_upscale_models/` | [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3) |
+| **`DWD_Ultraframe.safetensors`** | `2.55 GiB` | `models/loras/` | [Relic-Studios/DWD-UltraFrame](https://huggingface.co/Relic-Studios/DWD-UltraFrame) |
+| **`minimax_h3_ref2va_pruned_int8_convrot.safetensors`** *(recommended stock INT8; or `minimax_h3_ref2va_pruned_bf16.safetensors`)* | `19.5 GiB` | `models/diffusion_models/` | [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3) |
+| **`qwen3vl_32b_minimax_h3_int8_convrot.safetensors`** *(or **`nvfp4_awq`** `14.6 GiB` for **RTX 3090 / 4090 24 GB**)* | `25.3 GiB` / `14.6 GiB` | `models/text_encoders/` | [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3) |
+| **`minimax_h3_video_vae_fp16.safetensors`** *(ref/keyframe encode only — zero decode!)* | `4.85 GiB` | `models/vae/` | [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3) |
+| **`minimax_h3_audio_vae_fp32.safetensors`** | `577 MiB` | `models/vae/` | [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3) |
+| **`h3_upscaler_lms_v0.1.safetensors`** | `659 MiB` | `models/latent_upscale_models/` | [Alissonerdx/Minimax-H3-ComfyUI](https://huggingface.co/Alissonerdx/Minimax-H3-ComfyUI) |
 
 **SHA-256 (`DWD_Ultraframe.safetensors`):**
 ```text
@@ -104,7 +121,7 @@ python download_models.py --comfy ../..
 After restarting ComfyUI, open **Templates → ComfyUI-DWD-UltraFrame** (or drag any JSON from [`example_workflows/`](example_workflows/) directly onto your canvas):
 
 1. **[`01_DWD_UltraFrame_T2V_2plus1_3plus1.json`](example_workflows/01_DWD_UltraFrame_T2V_2plus1_3plus1.json)** — Text-to-Video (`2+1 Fast` & `3+1 Cinema` in 1 dropdown!)
-2. **[`02_DWD_UltraFrame_R2V_MultiRef_2plus1_3plus1.json`](example_workflows/02_DWD_UltraFrame_R2V_MultiRef_2plus1_3plus1.json)** — Multi-Reference R2V (`<Picture 1>`, `<Picture 2>`, `<Picture 3>`, expandable up to 9 refs!)
+2. **[`02_DWD_UltraFrame_R2V_MultiRef_2plus1_3plus1.json`](example_workflows/02_DWD_UltraFrame_R2V_MultiRef_2plus1_3plus1.json)** — Multi-Reference R2V (`<Picture 1>`, `<Picture 2>`, `<Picture 3>`, expandable up to 9 refs — unlocked by our Ref2VA distillation!)
 3. **[`03_DWD_UltraFrame_I2V_StartFrame_2plus1_3plus1.json`](example_workflows/03_DWD_UltraFrame_I2V_StartFrame_2plus1_3plus1.json)** — Image-to-Video (auto-scales your start frame to both Low-Res and High-Res!)
 4. **[`04_DWD_UltraFrame_F2L_FirstToLast_2plus1_3plus1.json`](example_workflows/04_DWD_UltraFrame_F2L_FirstToLast_2plus1_3plus1.json)** — First-to-Last Frame morph (auto-scales both keyframes to Low-Res and High-Res!)
 
@@ -113,14 +130,17 @@ After restarting ComfyUI, open **Templates → ComfyUI-DWD-UltraFrame** (or drag
 Every workflow is driven by **one single control node** — **`DWD UltraFrame Setup (2+1 / 3+1 + Resolution)` (`DWDUltraFrameConfig`)**:
 
 - **`mode`**:
-  - **`2+1 Fast (3 steps — Recommended)`**: 2 low-res structure/motion steps + 1 high-res 2K detail step (`max_raw_t=0.96`, `final_step_size_scale=0.45`). Fastest flagship quality — faster than Base `pi-H3` 4-Step!
-  - **`3+1 Cinema (4 steps — Max Quality)`**: 3 low-res steps + 1 high-res 2K step (`max_raw_t=0.96`, `final_step_size_scale=0.70`). Maximum detail on complex action & multi-ref ensembles.
+  - **`2+1 Fast (3 steps — Recommended)`**: 2 low-res structure/motion steps + 1 high-res detail step (`max_raw_t=0.96`, `final_step_size_scale=0.45`). Fastest flagship quality — faster than Base `pi-H3` 4-Step!
+  - **`3+1 Cinema (4 steps — Max Quality)`**: 3 low-res steps + 1 high-res step (`max_raw_t=0.96`, `final_step_size_scale=0.70`). Maximum detail on complex action & multi-ref ensembles.
   - **`1+1 Draft (2 steps — Ultra-Fast)`**: 1 low-res + 1 high-res step for rapid iteration.
-- **`resolution_preset`**: Pick **Portrait 2K (`1440×2560 ← 768×1344`)**, **Landscape 1080p (`1920×1088 ← 1344×768`)**, **Landscape 2K (`2560×1440 ← 1344×768`)**, **Portrait 1080p (`1088×1920 ← 768×1344`)**, **Square 2K (`1440×1440 ← 768×768`)**, or choose **`Custom`** and type **any mod-32 `low_res_width / low_res_height` and `high_res_width / high_res_height`**!
+- **`resolution_preset`**:
+  - **2K / 1080p Presets**: Portrait 2K (`1440×2560 ← 768×1344`), Landscape 1080p (`1920×1088 ← 1344×768`), Landscape 2K (`2560×1440 ← 1344×768`), Portrait 1080p (`1088×1920 ← 768×1344`), Square 2K (`1440×1440 ← 768×768`).
+  - **RTX 3090 / 24 GB Presets**: Portrait 1080p (`1088×1920 ← 576×1024`), Landscape 1080p (`1920×1088 ← 1024×576`), Fast 720p (`1280×704 ← 640×352`).
+  - **`Custom`**: Type **any mod-32 `low_res_width / low_res_height` and `high_res_width / high_res_height`**!
 - **`frames`**: Automatically snaps to MiniMax H3's exact `17k + 5` temporal grid (`73`=3.0s, `124`=5.2s, `192`=8.0s, `243`=10.1s, `362`=15.1s at 24 fps).
 
 ### Included Nodes
-- **`Load DWD UltraFrame Adapter` (`DWDUltraFrameLoader`)**: Loads `DWD_Ultraframe.safetensors` (`524` tensors: `INT8 ConvRot` DiT + pure `FP16` `SolH3DWDHead`), sets native `MiniMaxH3SigmaShift (12.0 / 6.0)`, and configures fast `BlockSparseAttention("0, 1")` in one node.
+- **`Load DWD UltraFrame Adapter` (`DWDUltraFrameLoader`)**: Standalone loader for `DWD_Ultraframe.safetensors` (`524` tensors: `INT8 ConvRot` DiT + pure `FP16` `SolH3DWDHead`), sets native `MiniMaxH3SigmaShift (12.0 / 6.0)`, and configures `BlockSparseAttention("0, 1")` (auto-falling back cleanly to dense on RTX 3090 / SM86).
 - **`DWD UltraFrame Setup (2+1 / 3+1 + Resolution)` (`DWDUltraFrameConfig`)**: All-in-one schedule & resolution planner outputting synced `low_width, low_height, high_width, high_height, frames, sigmas_stage1, sigmas_stage2`.
 - **`DWD UltraFrame Decode (Zero 5B VAE)` (`DWDUltraFrameDecode`)**: Decodes RGB video frames directly from `SolH3DWDHead` — completely bypassing MiniMax H3's 5B Video VAE decode.
 - **`DWD UltraFrame 6-Section Prompt Helper` (`DWDUltraFramePromptHelper`)**: Optional structured Context-IR prompt formatter for dialogue (`<d>[English] ... </d>`), soundscapes, and camera choreography.
@@ -130,20 +150,20 @@ Every workflow is driven by **one single control node** — **`DWD UltraFrame Se
 
 ## Technical Deep-Dive & Honest Notes
 
-Read the complete phase-by-phase engineering chronicle — including our `BF16` half-ULP stall fix, the `MixedPrecisionOps.Linear._apply` autograd detachment discovery, why synthetic sharpening losses (`rsharp`, `GAN`, `FFT`, `contrast`) deep-fry skin while **0% synthetic pure real-4K DMD2 + DINOv2/VGG16** won our 16-scene double-blind audit **19 / 32 (`8/16` unanimous `2–0` sweeps, `0` DQs)** — in [**`TECHNICAL_REPORT.md`**](TECHNICAL_REPORT.md).
+Read the complete phase-by-phase engineering chronicle — including **Ref2VA distillation**, our `BF16` half-ULP stall fix, the `MixedPrecisionOps.Linear._apply` autograd detachment discovery, why synthetic sharpening losses (`rsharp`, `GAN`, `FFT`, `contrast`) deep-fry skin while **0% synthetic pure real-4K DMD2 + DINOv2/VGG16** won our 16-scene double-blind audit **19 / 32 (`8/16` unanimous `2–0` sweeps, `0` DQs)**, and our `shift_audio = 6.0` Audio-DMD2 + Stage-2 audio velocity lock pass — in [**`TECHNICAL_REPORT.md`**](TECHNICAL_REPORT.md).
 
 ### Known Trade-offs & Upcoming Roadmap
-- **Sparse Attention (`sol-attn`)**: Using `dense_blocks = "0, 1"` maximizes speed (matching our training distribution). On rare high-contrast edges or flat skies, switching `dense_blocks` to `"0, 1, 48, 49"` or `sparse_start_percent` to `0.25` in `DWDUltraFrameLoader` trades ~4–8% render time for extra spatial smoothness.
-- **Audio & Next-Gen Upscaling Roadmap**: Native `shift_audio = 6.0` preserves crisp MiniMax H3 dialogue lip-sync and sound effects; on very quiet scenes a faint high-frequency floor can occasionally appear (an Audio-DMD2 polish pass and multi-tile 4K/8K upscaling suite are planned next).
+- **Sparse Attention (`sol-attn`)**: Using `dense_blocks = "0, 1"` maximizes speed on RTX 4090 / 5090 / PRO 6000 (and auto-falls back to dense on RTX 3090). On rare high-contrast edges or flat skies, switching `dense_blocks` to `"0, 1, 48, 49"` or `sparse_start_percent` to `0.25` in `DWDUltraFrameLoader` trades ~4–8% render time for extra spatial smoothness.
+- **Audio & Next-Gen Upscaling Roadmap**: `DWD_Ultraframe.safetensors` includes our `shift_audio = 6.0` Audio-DMD2 + Stage-2 `blocks.46..49` audio lock (`-67%` to `-81%` Stage-2 audio velocity error); an extended audio-decoupled polish pass and multi-tile 4K/8K upscaling suite are planned next.
 
 ---
 
 ## Credits & Acknowledgments
 
 - **MiniMax** — for open-sourcing **MiniMax H3 (`ref2va` / `fl2va`)**.
-- **LakonLab / Hansheng Chen** ([Lakonik/pi-H3](https://huggingface.co/Lakonik/pi-H3) & [ComfyUI-piFlow](https://github.com/Lakonik/ComfyUI-piFlow)) — for pioneering `pi-H3` Decoder-Free Diffusion (`DWD`), `SolH3DWDHead`, and `ComfyUI-piFlow`.
-- **ComfyOrg** ([ComfyUI](https://github.com/comfyanonymous/ComfyUI) & [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3)) — for ComfyUI v0.46, `BlockSparseAttention`, quantized packaging, and `h3_upscaler_lms_v0.1.safetensors`.
-- **Singularity Maintainers** — for `Minimax-h3_Singularity_ref2va_Pruned_v1.3_int8`.
+- **LakonLab / Hansheng Chen** ([Lakonik/pi-H3](https://huggingface.co/Lakonik/pi-H3) & [ComfyUI-piFlow](https://github.com/Lakonik/ComfyUI-piFlow)) — for pioneering `pi-H3` Decoder-Free Diffusion (`DWD`), `SolH3DWDHead`, and `ComfyUI-piFlow` (whose AGPL-3.0 MiniMax H3 DWD runtime components power `dwd_runtime/`).
+- **ComfyOrg** ([ComfyUI](https://github.com/comfyanonymous/ComfyUI) & [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3)) — for ComfyUI v0.46, `BlockSparseAttention`, and official quantized packaging (`minimax_h3_ref2va_pruned_int8_convrot`).
+- **Alissonerdx & LBH-123-AI** — for `h3_upscaler_lms_v0.1.safetensors`.
 - **Pom (Peter O'Malley), MatlowAI, Ashmotv & the [Banodoco](https://banodoco.ai/) Community** — for open-source video tooling, community testing, and research inspiration.
 - **Real Multi-Domain Datasets** (zero AI-generated training clips): [APRIL-AIGC/UltraVideo](https://huggingface.co/datasets/APRIL-AIGC/UltraVideo), [Blender Open Movies](https://studio.blender.org/films/), and [Sakugabooru](https://huggingface.co/datasets/trojblue/sakugabooru2025).
 
