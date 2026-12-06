@@ -1,13 +1,13 @@
 [project]
 name = "comfyui-dwd-ultraframe"
 description = "Production ComfyUI nodes & 2+1 / 3+1 workflows for DWD UltraFrame — seamless zero-VAE 1080p/2K audio-video generation for MiniMax H3 / pi-H3."
-version = "1.0.0"
+version = "1.0.1"
 license = {text = "AGPL-3.0-or-later"}
 dependencies = []
 
 [project.urls]
 Repository = "https://github.com/Relic-Studios/ComfyUI-DWD-UltraFrame"
-"Model Weights" = "https://huggingface.co/zappaidan/DWD-UltraFrame"
+"Model Weights" = "https://huggingface.co/Relic-Studios/DWD-UltraFrame"
 
 [tool.comfy]
 PublisherId = "relic-studios"

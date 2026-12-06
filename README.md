@@ -2,7 +2,7 @@
 
 **Production ComfyUI Node Pack & `2+1` / `3+1` Workflows for `DWD UltraFrame` — Zero-VAE 1080p/2K Audio-Video for MiniMax H3 (`pi-H3`)**
 
-[![Hugging Face Model](https://img.shields.io/badge/HuggingFace-zappaidan%2FDWD--UltraFrame-FFD21E?logo=huggingface&logoColor=black)](https://huggingface.co/zappaidan/DWD-UltraFrame)
+[![Hugging Face Model](https://img.shields.io/badge/HuggingFace-Relic--Studios%2FDWD--UltraFrame-FFD21E?logo=huggingface&logoColor=black)](https://huggingface.co/Relic-Studios/DWD-UltraFrame)
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL%203.0-blue.svg)](LICENSE)
 [![ComfyUI](https://img.shields.io/badge/ComfyUI-v0.46%2B-brightgreen)](https://github.com/comfyanonymous/ComfyUI)
 
@@ -46,7 +46,7 @@ All timings measured end-to-end (including sampling, native FP16 latent upscale,
 | :---: | :---: |
 | ![Sakuga 1:1 Zoom](assets/ZoomBoard_C1_T2V_Sakuga_5s_1to1.png) | ![Cyber5 R2V 1:1 Zoom](assets/ZoomBoard_C5_R2V5_CyberHeist_5s_1to1.png) |
 
-*(Watch full-motion side-by-side Timing + `3x ZOOM` comparison videos on [Hugging Face (`zappaidan/DWD-UltraFrame`)](https://huggingface.co/zappaidan/DWD-UltraFrame)!)*
+*(Watch full-motion side-by-side Timing + `3x ZOOM` comparison videos on [Hugging Face (`Relic-Studios/DWD-UltraFrame`)](https://huggingface.co/Relic-Studios/DWD-UltraFrame)!)*
 
 ---
 
@@ -84,7 +84,7 @@ python download_models.py --comfy ../..
 
 | File | Size | Folder inside `ComfyUI/models/` | Source |
 | :--- | :---: | :--- | :--- |
-| **`DWD_Ultraframe.safetensors`** | `2.55 GB` | `models/loras/` | [zappaidan/DWD-UltraFrame](https://huggingface.co/zappaidan/DWD-UltraFrame) |
+| **`DWD_Ultraframe.safetensors`** | `2.55 GB` | `models/loras/` | [Relic-Studios/DWD-UltraFrame](https://huggingface.co/Relic-Studios/DWD-UltraFrame) |
 | **`Minimax-h3_Singularity_ref2va_Pruned_v1.3_int8.safetensors`** *(or `minimax_h3_ref2va_pruned_bf16.safetensors`)* | `~25 GB` | `models/diffusion_models/` | Singularity INT8 / [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3) |
 | **`qwen3vl_32b_minimax_h3_int8_convrot.safetensors`** *(or `nvfp4_awq`)* | `~32 GB` | `models/text_encoders/` | [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3) |
 | **`minimax_h3_video_vae_fp16.safetensors`** *(ref/keyframe encode only)* | `~10 GB` | `models/vae/` | [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3) |

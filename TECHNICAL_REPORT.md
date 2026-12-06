@@ -3,7 +3,7 @@
 **Model Artifact:** `DWD_Ultraframe.safetensors` (`2.55 GB`, `524` tensors, `12` INT8 ConvRot layers + pure `FP16` `SolH3DWDHead`, `0` non-finite tensors)  
 **SHA-256:** `037677e5c852617980ff188f781745bac0bd95de836ab8dd8884032451167bda`  
 **ComfyUI Pack:** [`Relic-Studios/ComfyUI-DWD-UltraFrame`](https://github.com/Relic-Studios/ComfyUI-DWD-UltraFrame)  
-**Model Weights:** [`zappaidan/DWD-UltraFrame`](https://huggingface.co/zappaidan/DWD-UltraFrame)
+**Model Weights:** [`Relic-Studios/DWD-UltraFrame`](https://huggingface.co/Relic-Studios/DWD-UltraFrame)
 
 ---
 

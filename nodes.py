@@ -13,14 +13,22 @@ License: GNU AGPL-3.0-or-later
 """
 from __future__ import annotations
 
+import hashlib
 import os
+import pathlib
 import sys
+import urllib.request
 import torch
 import folder_paths
 import comfy.model_management as mm
 import comfy.utils
 
 from .model import DWDDeSeam3DV2, extract_deseam_state_dict, refine_images_tensor
+
+HF_REPO_ID = "Relic-Studios/DWD-UltraFrame"
+HF_ADAPTER_FILENAME = "DWD_Ultraframe.safetensors"
+HF_ADAPTER_URL = f"https://huggingface.co/{HF_REPO_ID}/resolve/main/{HF_ADAPTER_FILENAME}"
+HF_ADAPTER_SHA256 = "037677e5c852617980ff188f781745bac0bd95de836ab8dd8884032451167bda"
 
 # Register optional dedicated models/dwd_deseam3d folder alongside models/loras
 _DESEAM_DIR = os.path.join(folder_paths.models_dir, "dwd_deseam3d")
@@ -183,7 +191,9 @@ def _compute_piflow_sigmas(
 
 
 def _list_lora_adapters() -> tuple[list[str], str]:
-    loras = folder_paths.get_filename_list("loras") or []
+    loras = list(folder_paths.get_filename_list("loras") or [])
+    if HF_ADAPTER_FILENAME not in loras:
+        loras.insert(0, HF_ADAPTER_FILENAME)
     for preferred in (
         "DWD_Ultraframe.safetensors",
         "dwd_ultraframe.safetensors",
@@ -192,12 +202,62 @@ def _list_lora_adapters() -> tuple[list[str], str]:
     ):
         if preferred in loras:
             return loras, preferred
-    for f in loras:
-        if "ultraframe" in f.lower():
-            return loras, f
-    if loras:
-        return loras, loras[0]
-    return ["DWD_Ultraframe.safetensors"], "DWD_Ultraframe.safetensors"
+    return loras, loras[0]
+
+
+def _ensure_ultraframe_adapter_path(adapter_name: str, auto_download: bool = True) -> str:
+    """Resolve adapter path in ComfyUI/models/loras/, auto-downloading DWD_Ultraframe.safetensors from Hugging Face if missing."""
+    existing = folder_paths.get_full_path("loras", adapter_name)
+    if existing and os.path.isfile(existing):
+        return existing
+    if not auto_download or pathlib.Path(adapter_name).name != HF_ADAPTER_FILENAME:
+        return folder_paths.get_full_path_or_raise("loras", adapter_name)
+
+    loras_dirs = folder_paths.get_folder_paths("loras")
+    target_dir = pathlib.Path(loras_dirs[0] if loras_dirs else os.path.join(folder_paths.models_dir, "loras"))
+    target_dir.mkdir(parents=True, exist_ok=True)
+    target_path = target_dir / HF_ADAPTER_FILENAME
+    if target_path.is_file():
+        return str(target_path)
+
+    print(f"[DWD UltraFrame] {HF_ADAPTER_FILENAME} not found locally — downloading from {HF_ADAPTER_URL} ...", flush=True)
+    tmp_path = target_path.with_suffix(".safetensors.part")
+    try:
+        try:
+            from huggingface_hub import hf_hub_download
+            downloaded = hf_hub_download(
+                repo_id=HF_REPO_ID,
+                filename=HF_ADAPTER_FILENAME,
+                local_dir=str(target_dir),
+            )
+            return str(downloaded)
+        except Exception:
+            req = urllib.request.Request(HF_ADAPTER_URL, headers={"User-Agent": "ComfyUI-DWD-UltraFrame/1.0.1"})
+            with urllib.request.urlopen(req) as resp, tmp_path.open("wb") as out_f:
+                total = int(resp.headers.get("Content-Length") or 0)
+                pbar = comfy.utils.ProgressBar(max(1, total // (1024 * 1024))) if total > 0 else None
+                done = 0
+                last_mb = 0
+                while True:
+                    chunk = resp.read(4 * 1024 * 1024)
+                    if not chunk:
+                        break
+                    out_f.write(chunk)
+                    done += len(chunk)
+                    if pbar is not None:
+                        mb = done // (1024 * 1024)
+                        if mb > last_mb:
+                            pbar.update(mb - last_mb)
+                            last_mb = mb
+            os.replace(tmp_path, target_path)
+            print(f"[DWD UltraFrame] Downloaded cleanly -> {target_path}", flush=True)
+            return str(target_path)
+    finally:
+        if tmp_path.exists():
+            try:
+                tmp_path.unlink()
+            except OSError:
+                pass
 
 
 def _list_deseam_weights() -> list[str]:
@@ -252,7 +312,7 @@ class DWDUltraFrameLoader:
                     loras,
                     {
                         "default": default_lora,
-                        "tooltip": "Place DWD_Ultraframe.safetensors into ComfyUI/models/loras/ (download from https://huggingface.co/zappaidan/DWD-UltraFrame).",
+                        "tooltip": "Place DWD_Ultraframe.safetensors into ComfyUI/models/loras/ (or keep auto_download_if_missing=True to auto-download from https://huggingface.co/Relic-Studios/DWD-UltraFrame).",
                     },
                 ),
                 "adapter_strength": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 2.0, "step": 0.05}),
@@ -312,6 +372,13 @@ class DWDUltraFrameLoader:
                         "tooltip": "0.0 = sparse on all steps (fastest); 0.25 = Step 1 dense at low-res (+2s, cleaner structure).",
                     },
                 ),
+                "auto_download_if_missing": (
+                    "BOOLEAN",
+                    {
+                        "default": True,
+                        "tooltip": "Automatically download DWD_Ultraframe.safetensors from Hugging Face (Relic-Studios/DWD-UltraFrame) into ComfyUI/models/loras/ if not found locally.",
+                    },
+                ),
             },
         }
 
@@ -331,6 +398,7 @@ class DWDUltraFrameLoader:
         dense_blocks: str = "0, 1",
         sparse_tau: float = 1.0,
         sparse_start_percent: float = 0.0,
+        auto_download_if_missing: bool = True,
     ):
         ll = _import_piflow_loader_parts()
         image_model = model.model.model_config.unet_config.get("image_model")
@@ -340,7 +408,7 @@ class DWDUltraFrameLoader:
                 "Use Minimax-h3_Singularity_ref2va_Pruned_v1.3_int8.safetensors or minimax_h3_ref2va_pruned_bf16.safetensors."
             )
         key_mapping = ll.ADAPTER_KEY_RULES[image_model](model.model.model_config.unet_config)
-        adapter_path = folder_paths.get_full_path_or_raise("loras", adapter_name)
+        adapter_path = _ensure_ultraframe_adapter_path(adapter_name, auto_download=auto_download_if_missing)
         adapter_sd = comfy.utils.load_torch_file(adapter_path, safe_load=True)
 
         # Strip optional legacy DeSeam3D keys if present so ComfyUI-piFlow's strict head loader stays clean
