@@ -74,13 +74,22 @@ Skipping MiniMax H3's 5B Video VAE decode saves **~10 GB of peak VRAM** compared
 - **ComfyUI `v0.46+`** (native MiniMax H3 support)
 - **Zero other custom nodes required!** *(No `ComfyUI-piFlow` installation needed — `ComfyUI-DWD-UltraFrame` v1.1+ bundles its own standalone DWD runtime, and remains 100% compatible if `ComfyUI-piFlow` is also installed.)*
 
-### Option A — Comfy Registry / ComfyUI Manager (Recommended)
+### Option A — 1-Click Drag-and-Drop Workflow Install (Easiest!)
+Every workflow JSON in [`example_workflows/`](example_workflows/) embeds Comfy Registry (`cnr_id: "comfyui-dwd-ultraframe"`) and native ComfyUI Missing-Model metadata:
+1. Download any workflow below and **drag & drop it onto ComfyUI `v0.46+`**:
+   - [**T2V `2+1 / 3+1` (2K)**](https://raw.githubusercontent.com/Relic-Studios/ComfyUI-DWD-UltraFrame/main/example_workflows/01_DWD_UltraFrame_T2V_2plus1_3plus1.json)
+   - [**Multi-Ref `R2V` (1–9 Images)**](https://raw.githubusercontent.com/Relic-Studios/ComfyUI-DWD-UltraFrame/main/example_workflows/02_DWD_UltraFrame_R2V_MultiRef_2plus1_3plus1.json)
+   - [**Image-to-Video `I2V`**](https://raw.githubusercontent.com/Relic-Studios/ComfyUI-DWD-UltraFrame/main/example_workflows/03_DWD_UltraFrame_I2V_StartFrame_2plus1_3plus1.json)
+   - [**First-to-Last Frame `F2L`**](https://raw.githubusercontent.com/Relic-Studios/ComfyUI-DWD-UltraFrame/main/example_workflows/04_DWD_UltraFrame_F2L_FirstToLast_2plus1_3plus1.json)
+   - [**RTX 3090 / 24 GB Starter (`1080p` + `nvfp4_awq`)**](https://raw.githubusercontent.com/Relic-Studios/ComfyUI-DWD-UltraFrame/main/example_workflows/05_DWD_UltraFrame_RTX3090_24GB_Starter.json)
+2. Click **Install Missing Custom Nodes** in ComfyUI Manager (installs `comfyui-dwd-ultraframe` automatically from Comfy Registry — zero `ComfyUI-piFlow` needed!) and restart ComfyUI.
+3. Click **Download** on the ComfyUI Missing Models dialog (all 6 required models download automatically), then press **Run**!
+
+### Option B — Comfy Registry / ComfyUI Manager / `git clone`
 ```bash
 comfy node install comfyui-dwd-ultraframe
 ```
-Or in **ComfyUI Manager → Custom Nodes Manager**, search **`ComfyUI-DWD-UltraFrame`** (or install via Git URL `https://github.com/Relic-Studios/ComfyUI-DWD-UltraFrame.git`) and restart ComfyUI.
-
-### Option B — Command Line (`git clone`)
+Or in **ComfyUI Manager → Custom Nodes Manager**, search **`ComfyUI-DWD-UltraFrame`** (or install via Git URL `https://github.com/Relic-Studios/ComfyUI-DWD-UltraFrame.git`), or `git clone` into `ComfyUI/custom_nodes/`:
 ```bash
 cd ComfyUI/custom_nodes
 git clone https://github.com/Relic-Studios/ComfyUI-DWD-UltraFrame.git
@@ -117,13 +126,14 @@ python download_models.py --comfy ../..
 
 ## Included Production Nodes & Workflows
 
-### 4 Drag-and-Drop Workflows (`example_workflows/`)
-After restarting ComfyUI, open **Templates → ComfyUI-DWD-UltraFrame** (or drag any JSON from [`example_workflows/`](example_workflows/) directly onto your canvas):
+### 5 Drag-and-Drop Workflows (`example_workflows/`)
+After restarting ComfyUI, open **Templates → ComfyUI-DWD-UltraFrame** (or drag any JSON from [`example_workflows/`](example_workflows/) directly onto your canvas — every workflow supports **1-click Install Missing Custom Nodes** & **1-click Download Missing Models**!):
 
 1. **[`01_DWD_UltraFrame_T2V_2plus1_3plus1.json`](example_workflows/01_DWD_UltraFrame_T2V_2plus1_3plus1.json)** — Text-to-Video (`2+1 Fast` & `3+1 Cinema` in 1 dropdown!)
 2. **[`02_DWD_UltraFrame_R2V_MultiRef_2plus1_3plus1.json`](example_workflows/02_DWD_UltraFrame_R2V_MultiRef_2plus1_3plus1.json)** — Multi-Reference R2V (`<Picture 1>`, `<Picture 2>`, `<Picture 3>`, expandable up to 9 refs — unlocked by our Ref2VA distillation!)
 3. **[`03_DWD_UltraFrame_I2V_StartFrame_2plus1_3plus1.json`](example_workflows/03_DWD_UltraFrame_I2V_StartFrame_2plus1_3plus1.json)** — Image-to-Video (auto-scales your start frame to both Low-Res and High-Res!)
 4. **[`04_DWD_UltraFrame_F2L_FirstToLast_2plus1_3plus1.json`](example_workflows/04_DWD_UltraFrame_F2L_FirstToLast_2plus1_3plus1.json)** — First-to-Last Frame morph (auto-scales both keyframes to Low-Res and High-Res!)
+5. **[`05_DWD_UltraFrame_RTX3090_24GB_Starter.json`](example_workflows/05_DWD_UltraFrame_RTX3090_24GB_Starter.json)** — RTX 3090 / 24 GB VRAM Starter (pre-configured with `qwen3vl_32b_minimax_h3_nvfp4_awq` + `1920×1088 ← 1024×576` `2+1 Fast`!)
 
 ### How to Switch `2+1` ↔ `3+1` & Change Low-Res / High-Res in 2 Seconds
 

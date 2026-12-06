@@ -11,7 +11,7 @@
       ],
       "size": [
         520,
-        420
+        440
       ],
       "flags": {},
       "order": 0,
@@ -21,9 +21,9 @@
       "properties": {
         "Node name for S&R": "MarkdownNote"
       },
-      "title": "DWD UltraFrame \u2014 First-to-Last Frame (F2L)",
+      "title": "DWD UltraFrame v1.1 \u2014 First-to-Last Frame (F2L)",
       "widgets_values": [
-        "## DWD UltraFrame v1.1 \u2014 Standalone Zero-VAE 1080p/2K (Ref2VA-Distilled)\n\n**100% Standalone on ComfyUI v0.46+ \u2014 NO `ComfyUI-piFlow` required!**\nDistilled directly from **official MiniMax H3 Ref2VA** so multi-reference (`R2V`), `I2V`, `F2L`, and `T2V` all preserve identity & sound cleanly at 3\u20134 steps (`2+1` / `3+1`) with **zero 5B Video VAE decode**.\n\n1. **Choose `2+1 Fast` (3 steps) or `3+1 Cinema` (4 steps)** in **DWD UltraFrame Setup**.\n2. **Pick a Resolution Preset** \u2014 Portrait 2K (`1440x2560`), Landscape 1080p/2K, **RTX 3090 / 24GB presets** (`1088x1920`, `1920x1088`, `1280x704`), or **`Custom`** for any mod-32 Low-Res & High-Res!\n3. **Set `frames`** (`73` = 3s, `124` = 5.2s, `192` = 8s, `243` = 10s, `362` = 15s \u2014 auto-snaps to MiniMax H3's `17k+5` grid).\n\n### Required Models (ComfyUI Missing-Model Auto-Download & `auto_download_if_missing` Enabled!)\n- **`loras/DWD_Ultraframe.safetensors`** (`2.55 GiB`) \u2014 [Relic-Studios/DWD-UltraFrame](https://huggingface.co/Relic-Studios/DWD-UltraFrame) *(auto-downloads if missing!)*\n- **`diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors`** (`19.5 GiB`, recommended official stock INT8; or `minimax_h3_ref2va_pruned_bf16.safetensors`) \u2014 [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3)\n- **`text_encoders/qwen3vl_32b_minimax_h3_int8_convrot.safetensors`** (or **`qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors`** `14.6 GiB` for **RTX 3090 / 4090 24 GB**) \u2014 [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3)\n- **`vae/minimax_h3_video_vae_fp16.safetensors`** (encodes refs/keyframes only \u2014 zero 5B decode!) & **`vae/minimax_h3_audio_vae_fp32.safetensors`**\n- **`latent_upscale_models/h3_upscaler_lms_v0.1.safetensors`** (`659 MiB`) \u2014 [Alissonerdx/Minimax-H3-ComfyUI](https://huggingface.co/Alissonerdx/Minimax-H3-ComfyUI)\n"
+        "## DWD UltraFrame v1.1 \u2014 1-Click Standalone Zero-VAE Setup (Ref2VA-Distilled)\n\n**100% Standalone on ComfyUI v0.46+ \u2014 NO `ComfyUI-piFlow` required!**\n1. **Dragged this workflow into ComfyUI?** Click **Install Missing Custom Nodes** (installs `comfyui-dwd-ultraframe` from Comfy Registry in 1 click!), then restart ComfyUI.\n2. **Download Missing Models:** Click **Download** on the ComfyUI Missing Models dialog (every required file below has verified 1-click Hugging Face URLs, and `DWDUltraFrameLoader` also auto-downloads `DWD_Ultraframe.safetensors` if missing).\n3. **Choose `2+1 Fast` (3 steps) or `3+1 Cinema` (4 steps)** + **Resolution Preset** (2K, 1080p, **RTX 3090 / 24GB**, or **Custom** Low-Res/High-Res) + **Frames** in **DWD UltraFrame Setup**, then press **Run**!\n\n### Why DWD UltraFrame?\n- **Distilled directly from MiniMax H3 `Ref2VA`** \u2014 unlocks crisp multi-reference `R2V` (1\u20139 refs) alongside `T2V`, `I2V`, and `F2L` in one `2.55 GiB` file.\n- **Zero 5B Video VAE decode** (~10 GB peak VRAM saved; runs smoothly from **RTX 3090 24 GB** up to RTX 5090 / PRO 6000).\n\n### Required Models (1-Click Missing-Model Download Enabled)\n- **`loras/DWD_Ultraframe.safetensors`** (`2.55 GiB`) \u2014 [Relic-Studios/DWD-UltraFrame](https://huggingface.co/Relic-Studios/DWD-UltraFrame)\n- **`diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors`** (`19.5 GiB`, official stock INT8) \u2014 [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3)\n- **`text_encoders/qwen3vl_32b_minimax_h3_int8_convrot.safetensors`** (`25.3 GiB`, or **`nvfp4_awq`** `14.6 GiB` for **RTX 3090 / 4090 24 GB**) \u2014 [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3)\n- **`vae/minimax_h3_video_vae_fp16.safetensors`** (encodes refs/keyframes only \u2014 zero 5B decode!) & **`vae/minimax_h3_audio_vae_fp32.safetensors`**\n- **`latent_upscale_models/h3_upscaler_lms_v0.1.safetensors`** (`659 MiB`) \u2014 [Alissonerdx/Minimax-H3-ComfyUI](https://huggingface.co/Alissonerdx/Minimax-H3-ComfyUI)\n"
       ]
     },
     {
@@ -31,7 +31,7 @@
       "type": "UNETLoader",
       "pos": [
         20,
-        490
+        510
       ],
       "size": [
         360,
@@ -69,6 +69,8 @@
       ],
       "properties": {
         "Node name for S&R": "UNETLoader",
+        "cnr_id": "comfy-core",
+        "ver": "0.4.6",
         "models": [
           {
             "name": "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
@@ -87,7 +89,7 @@
       "type": "DWDUltraFrameLoader",
       "pos": [
         420,
-        490
+        510
       ],
       "size": [
         380,
@@ -188,6 +190,9 @@
       ],
       "properties": {
         "Node name for S&R": "DWDUltraFrameLoader",
+        "cnr_id": "comfyui-dwd-ultraframe",
+        "ver": "1.1.0",
+        "aux_id": "Relic-Studios/ComfyUI-DWD-UltraFrame",
         "models": [
           {
             "name": "DWD_Ultraframe.safetensors",
@@ -216,7 +221,7 @@
       "type": "CLIPLoader",
       "pos": [
         20,
-        610
+        630
       ],
       "size": [
         360,
@@ -263,6 +268,8 @@
       ],
       "properties": {
         "Node name for S&R": "CLIPLoader",
+        "cnr_id": "comfy-core",
+        "ver": "0.4.6",
         "models": [
           {
             "name": "qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
@@ -282,7 +289,7 @@
       "type": "VAELoader",
       "pos": [
         20,
-        750
+        770
       ],
       "size": [
         360,
@@ -313,6 +320,8 @@
       ],
       "properties": {
         "Node name for S&R": "VAELoader",
+        "cnr_id": "comfy-core",
+        "ver": "0.4.6",
         "models": [
           {
             "name": "minimax_h3_video_vae_fp16.safetensors",
@@ -331,7 +340,7 @@
       "type": "VAELoader",
       "pos": [
         20,
-        840
+        860
       ],
       "size": [
         360,
@@ -361,6 +370,8 @@
       ],
       "properties": {
         "Node name for S&R": "VAELoader",
+        "cnr_id": "comfy-core",
+        "ver": "0.4.6",
         "models": [
           {
             "name": "minimax_h3_audio_vae_fp32.safetensors",
@@ -379,7 +390,7 @@
       "type": "LatentUpscaleModelLoader",
       "pos": [
         20,
-        930
+        950
       ],
       "size": [
         360,
@@ -409,6 +420,8 @@
       ],
       "properties": {
         "Node name for S&R": "LatentUpscaleModelLoader",
+        "cnr_id": "comfy-core",
+        "ver": "0.4.6",
         "models": [
           {
             "name": "h3_upscaler_lms_v0.1.safetensors",
@@ -514,7 +527,7 @@
           "links": [
             4,
             10,
-            20
+            18
           ]
         },
         {
@@ -523,7 +536,7 @@
           "links": [
             5,
             11,
-            21
+            19
           ]
         },
         {
@@ -532,7 +545,7 @@
           "links": [
             7,
             13,
-            28,
+            26,
             40
           ]
         },
@@ -542,7 +555,7 @@
           "links": [
             8,
             14,
-            29,
+            27,
             41
           ]
         },
@@ -550,8 +563,8 @@
           "name": "frames",
           "type": "INT",
           "links": [
-            22,
-            30
+            20,
+            28
           ]
         },
         {
@@ -570,7 +583,10 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "DWDUltraFrameConfig"
+        "Node name for S&R": "DWDUltraFrameConfig",
+        "cnr_id": "comfyui-dwd-ultraframe",
+        "ver": "1.1.0",
+        "aux_id": "Relic-Studios/ComfyUI-DWD-UltraFrame"
       },
       "title": "DWD UltraFrame Setup (2+1 / 3+1 + Resolution)",
       "widgets_values": [
@@ -634,7 +650,9 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "LoadImage"
+        "Node name for S&R": "LoadImage",
+        "cnr_id": "comfy-core",
+        "ver": "0.4.6"
       },
       "title": "Start Frame (First Frame)",
       "widgets_values": [
@@ -700,12 +718,14 @@
           "name": "IMAGE",
           "type": "IMAGE",
           "links": [
-            17
+            21
           ]
         }
       ],
       "properties": {
-        "Node name for S&R": "ImageScale"
+        "Node name for S&R": "ImageScale",
+        "cnr_id": "comfy-core",
+        "ver": "0.4.6"
       },
       "title": "Scale Start -> Low-Res",
       "widgets_values": [
@@ -773,12 +793,14 @@
           "name": "IMAGE",
           "type": "IMAGE",
           "links": [
-            25
+            29
           ]
         }
       ],
       "properties": {
-        "Node name for S&R": "ImageScale"
+        "Node name for S&R": "ImageScale",
+        "cnr_id": "comfy-core",
+        "ver": "0.4.6"
       },
       "title": "Scale Start -> High-Res",
       "widgets_values": [
@@ -836,7 +858,9 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "LoadImage"
+        "Node name for S&R": "LoadImage",
+        "cnr_id": "comfy-core",
+        "ver": "0.4.6"
       },
       "title": "End Frame (Last Frame)",
       "widgets_values": [
@@ -902,12 +926,14 @@
           "name": "IMAGE",
           "type": "IMAGE",
           "links": [
-            18
+            22
           ]
         }
       ],
       "properties": {
-        "Node name for S&R": "ImageScale"
+        "Node name for S&R": "ImageScale",
+        "cnr_id": "comfy-core",
+        "ver": "0.4.6"
       },
       "title": "Scale End -> Low-Res",
       "widgets_values": [
@@ -975,12 +1001,14 @@
           "name": "IMAGE",
           "type": "IMAGE",
           "links": [
-            26
+            30
           ]
         }
       ],
       "properties": {
-        "Node name for S&R": "ImageScale"
+        "Node name for S&R": "ImageScale",
+        "cnr_id": "comfy-core",
+        "ver": "0.4.6"
       },
       "title": "Scale End -> High-Res",
       "widgets_values": [
@@ -1051,13 +1079,16 @@
           "name": "prompt",
           "type": "STRING",
           "links": [
-            19,
-            27
+            17,
+            25
           ]
         }
       ],
       "properties": {
-        "Node name for S&R": "DWDUltraFramePromptHelper"
+        "Node name for S&R": "DWDUltraFramePromptHelper",
+        "cnr_id": "comfyui-dwd-ultraframe",
+        "ver": "1.1.0",
+        "aux_id": "Relic-Studios/ComfyUI-DWD-UltraFrame"
       },
       "title": "Prompt (6-Section Context-IR)",
       "widgets_values": [
@@ -1094,19 +1125,9 @@
           "link": 16
         },
         {
-          "name": "first_frame",
-          "type": "IMAGE",
-          "link": 17
-        },
-        {
-          "name": "last_frame",
-          "type": "IMAGE",
-          "link": 18
-        },
-        {
           "name": "prompt",
           "type": "STRING",
-          "link": 19,
+          "link": 17,
           "widget": {
             "name": "prompt"
           }
@@ -1114,7 +1135,7 @@
         {
           "name": "width",
           "type": "INT",
-          "link": 20,
+          "link": 18,
           "widget": {
             "name": "width"
           }
@@ -1122,7 +1143,7 @@
         {
           "name": "height",
           "type": "INT",
-          "link": 21,
+          "link": 19,
           "widget": {
             "name": "height"
           }
@@ -1130,10 +1151,20 @@
         {
           "name": "length",
           "type": "INT",
-          "link": 22,
+          "link": 20,
           "widget": {
             "name": "length"
           }
+        },
+        {
+          "name": "first_frame",
+          "type": "IMAGE",
+          "link": 21
+        },
+        {
+          "name": "last_frame",
+          "type": "IMAGE",
+          "link": 22
         }
       ],
       "outputs": [
@@ -1153,7 +1184,9 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "MiniMaxH3ImageToVideo"
+        "Node name for S&R": "MiniMaxH3ImageToVideo",
+        "cnr_id": "comfy-core",
+        "ver": "0.4.6"
       },
       "title": "Stage-1 I2V/F2L (Low-Res)",
       "widgets_values": [
@@ -1189,19 +1222,9 @@
           "link": 24
         },
         {
-          "name": "first_frame",
-          "type": "IMAGE",
-          "link": 25
-        },
-        {
-          "name": "last_frame",
-          "type": "IMAGE",
-          "link": 26
-        },
-        {
           "name": "prompt",
           "type": "STRING",
-          "link": 27,
+          "link": 25,
           "widget": {
             "name": "prompt"
           }
@@ -1209,7 +1232,7 @@
         {
           "name": "width",
           "type": "INT",
-          "link": 28,
+          "link": 26,
           "widget": {
             "name": "width"
           }
@@ -1217,7 +1240,7 @@
         {
           "name": "height",
           "type": "INT",
-          "link": 29,
+          "link": 27,
           "widget": {
             "name": "height"
           }
@@ -1225,10 +1248,20 @@
         {
           "name": "length",
           "type": "INT",
-          "link": 30,
+          "link": 28,
           "widget": {
             "name": "length"
           }
+        },
+        {
+          "name": "first_frame",
+          "type": "IMAGE",
+          "link": 29
+        },
+        {
+          "name": "last_frame",
+          "type": "IMAGE",
+          "link": 30
         }
       ],
       "outputs": [
@@ -1246,13 +1279,15 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "MiniMaxH3ImageToVideo"
+        "Node name for S&R": "MiniMaxH3ImageToVideo",
+        "cnr_id": "comfy-core",
+        "ver": "0.4.6"
       },
       "title": "Stage-2 I2V/F2L (High-Res 2K)",
       "widgets_values": [
         "",
-        768,
-        1344,
+        1440,
+        2560,
         124
       ]
     },
@@ -1291,7 +1326,9 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "KSamplerSelect"
+        "Node name for S&R": "KSamplerSelect",
+        "cnr_id": "comfy-core",
+        "ver": "0.4.6"
       },
       "widgets_values": [
         "euler"
@@ -1331,7 +1368,9 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "RandomNoise"
+        "Node name for S&R": "RandomNoise",
+        "cnr_id": "comfy-core",
+        "ver": "0.4.6"
       },
       "title": "Stage-1 Noise (Seed)",
       "widgets_values": [
@@ -1375,7 +1414,9 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "BasicGuider"
+        "Node name for S&R": "BasicGuider",
+        "cnr_id": "comfy-core",
+        "ver": "0.4.6"
       },
       "title": "Stage-1 Guider"
     },
@@ -1435,7 +1476,9 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "SamplerCustomAdvanced"
+        "Node name for S&R": "SamplerCustomAdvanced",
+        "cnr_id": "comfy-core",
+        "ver": "0.4.6"
       },
       "title": "Stage 1: Low-Res Sampler (2 or 3 Steps)"
     },
@@ -1491,7 +1534,9 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "MiniMaxH3LatentUpscaleWithModel"
+        "Node name for S&R": "MiniMaxH3LatentUpscaleWithModel",
+        "cnr_id": "comfy-core",
+        "ver": "0.4.6"
       },
       "title": "Latent Upscale -> High-Res (Audio Passthrough)",
       "widgets_values": [
@@ -1533,7 +1578,9 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "RandomNoise"
+        "Node name for S&R": "RandomNoise",
+        "cnr_id": "comfy-core",
+        "ver": "0.4.6"
       },
       "title": "Stage-2 Noise (Seed+1)",
       "widgets_values": [
@@ -1577,7 +1624,9 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "BasicGuider"
+        "Node name for S&R": "BasicGuider",
+        "cnr_id": "comfy-core",
+        "ver": "0.4.6"
       },
       "title": "Stage-2 Guider"
     },
@@ -1638,9 +1687,11 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "SamplerCustomAdvanced"
+        "Node name for S&R": "SamplerCustomAdvanced",
+        "cnr_id": "comfy-core",
+        "ver": "0.4.6"
       },
-      "title": "Stage 2: High-Res 2K Refine (1 Step)"
+      "title": "Stage 2: High-Res Refine (1 Step)"
     },
     {
       "id": 26,
@@ -1673,7 +1724,10 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "DWDUltraFrameDecode"
+        "Node name for S&R": "DWDUltraFrameDecode",
+        "cnr_id": "comfyui-dwd-ultraframe",
+        "ver": "1.1.0",
+        "aux_id": "Relic-Studios/ComfyUI-DWD-UltraFrame"
       },
       "title": "DWD UltraFrame Decode (Zero 5B VAE)",
       "color": "#233",
@@ -1715,7 +1769,9 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "VAEDecodeAudio"
+        "Node name for S&R": "VAEDecodeAudio",
+        "cnr_id": "comfy-core",
+        "ver": "0.4.6"
       },
       "title": "Audio Decode (32kHz Stereo)"
     },
@@ -1728,7 +1784,7 @@
       ],
       "size": [
         280,
-        180
+        185
       ],
       "flags": {},
       "order": 27,
@@ -1740,17 +1796,17 @@
           "link": 52
         },
         {
-          "name": "audio",
-          "type": "AUDIO",
-          "link": 53
-        },
-        {
           "name": "fps",
           "type": "FLOAT",
           "link": null,
           "widget": {
             "name": "fps"
           }
+        },
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "link": 53
         },
         {
           "name": "bit_depth",
@@ -1795,7 +1851,9 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "CreateVideo"
+        "Node name for S&R": "CreateVideo",
+        "cnr_id": "comfy-core",
+        "ver": "0.4.6"
       },
       "widgets_values": [
         24.0,
@@ -1850,9 +1908,17 @@
           }
         }
       ],
-      "outputs": [],
+      "outputs": [
+        {
+          "name": "video",
+          "type": "VIDEO",
+          "links": []
+        }
+      ],
       "properties": {
-        "Node name for S&R": "SaveVideo"
+        "Node name for S&R": "SaveVideo",
+        "cnr_id": "comfy-core",
+        "ver": "0.4.6"
       },
       "widgets_values": [
         "dwd_ultraframe/f2l_2k",
@@ -1992,51 +2058,51 @@
     ],
     [
       17,
-      10,
-      0,
-      16,
-      2,
-      "IMAGE"
-    ],
-    [
-      18,
-      13,
-      0,
-      16,
-      3,
-      "IMAGE"
-    ],
-    [
-      19,
       15,
       0,
       16,
-      4,
+      2,
       "STRING"
+    ],
+    [
+      18,
+      8,
+      0,
+      16,
+      3,
+      "INT"
+    ],
+    [
+      19,
+      8,
+      1,
+      16,
+      4,
+      "INT"
     ],
     [
       20,
       8,
-      0,
+      4,
       16,
       5,
       "INT"
     ],
     [
       21,
-      8,
-      1,
+      10,
+      0,
       16,
       6,
-      "INT"
+      "IMAGE"
     ],
     [
       22,
-      8,
-      4,
+      13,
+      0,
       16,
       7,
-      "INT"
+      "IMAGE"
     ],
     [
       23,
@@ -2056,51 +2122,51 @@
     ],
     [
       25,
-      11,
-      0,
-      17,
-      2,
-      "IMAGE"
-    ],
-    [
-      26,
-      14,
-      0,
-      17,
-      3,
-      "IMAGE"
-    ],
-    [
-      27,
       15,
       0,
       17,
-      4,
+      2,
       "STRING"
+    ],
+    [
+      26,
+      8,
+      2,
+      17,
+      3,
+      "INT"
+    ],
+    [
+      27,
+      8,
+      3,
+      17,
+      4,
+      "INT"
     ],
     [
       28,
       8,
-      2,
+      4,
       17,
       5,
       "INT"
     ],
     [
       29,
-      8,
-      3,
+      11,
+      0,
       17,
       6,
-      "INT"
+      "IMAGE"
     ],
     [
       30,
-      8,
-      4,
+      14,
+      0,
       17,
       7,
-      "INT"
+      "IMAGE"
     ],
     [
       31,
@@ -2283,7 +2349,7 @@
       27,
       0,
       28,
-      1,
+      2,
       "AUDIO"
     ],
     [
@@ -2301,7 +2367,7 @@
       "title": "1. Models & Adapter (Zero 5B Decode)",
       "bounding": [
         5,
-        450,
+        470,
         820,
         560
       ],
@@ -2370,7 +2436,8 @@
         60,
         40
       ]
-    }
+    },
+    "ue_links": []
   },
   "version": 0.4
 }
