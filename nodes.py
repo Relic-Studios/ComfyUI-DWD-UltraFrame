@@ -86,6 +86,28 @@ MODE_PRESETS: dict[str, dict[str, float | int]] = {
     },
 }
 
+ATTENTION_PRESETS: dict[str, dict[str, object] | None] = {
+    "Fast Default (dense 0,1 | tau 1.0)": {
+        "enable_sparse": True,
+        "dense_blocks": "0, 1",
+        "sparse_tau": 1.0,
+        "sparse_start_percent": 0.0,
+    },
+    "Realism Dense10 (dense 0..3,44..49 | tau 0.70 | start 0.25)": {
+        "enable_sparse": True,
+        "dense_blocks": "0, 1, 2, 3, 44, 45, 46, 47, 48, 49",
+        "sparse_tau": 0.70,
+        "sparse_start_percent": 0.25,
+    },
+    "Full Dense (All 50 Blocks — Max Realism)": {
+        "enable_sparse": False,
+        "dense_blocks": "0, 1",
+        "sparse_tau": 1.0,
+        "sparse_start_percent": 0.0,
+    },
+    "Custom (use dense_blocks / tau / start below)": None,
+}
+
 
 # ---------------------------------------------------------------------------
 # Internal helpers (zero patches to ComfyUI-piFlow or ComfyUI core)
@@ -393,6 +415,13 @@ class DWDUltraFrameLoader:
                         "tooltip": "Automatically download DWD_Ultraframe.safetensors from Hugging Face (Relic-Studios/DWD-UltraFrame) into ComfyUI/models/loras/ if not found locally.",
                     },
                 ),
+                "attention_preset": (
+                    list(ATTENTION_PRESETS.keys()),
+                    {
+                        "default": "Fast Default (dense 0,1 | tau 1.0)",
+                        "tooltip": "Quick sparse/dense preset. 'Fast Default' = trained default (dense 0,1). 'Realism Dense10' = dense 0..3,44..49 + tau 0.70 + start 0.25 (matches full dense skin/pores at ~0s extra time!). 'Full Dense' = all 50 blocks dense. 'Custom' = use manual dense_blocks/tau/start above.",
+                    },
+                ),
             },
         }
 
@@ -413,6 +442,7 @@ class DWDUltraFrameLoader:
         sparse_tau: float = 1.0,
         sparse_start_percent: float = 0.0,
         auto_download_if_missing: bool = True,
+        attention_preset: str = "Fast Default (dense 0,1 | tau 1.0)",
     ):
         image_model = model.model.model_config.unet_config.get("image_model")
         if image_model not in ADAPTER_KEY_RULES:
@@ -436,12 +466,31 @@ class DWDUltraFrameLoader:
             model = DWD_HEAD_PATCHES[image_model](model, dwd_sd, load_adapter_module)
 
         model = _apply_h3_sigma_shift(model, shift_video=shift_video, shift_audio=shift_audio)
-        if enable_sparse_attention:
+        preset_cfg = ATTENTION_PRESETS.get(attention_preset)
+        if preset_cfg is not None:
+            # Honor explicit enable_sparse_attention=False even if preset is left on Fast Default
+            use_sparse = bool(enable_sparse_attention) and bool(preset_cfg["enable_sparse"])
+            # For Fast Default, also honor manual edits to dense_blocks/tau/start if user tweaked them
+            if attention_preset == "Fast Default (dense 0,1 | tau 1.0)":
+                eff_dense = dense_blocks
+                eff_tau = sparse_tau
+                eff_start = sparse_start_percent
+            else:
+                eff_dense = str(preset_cfg["dense_blocks"])
+                eff_tau = float(preset_cfg["sparse_tau"])
+                eff_start = float(preset_cfg["sparse_start_percent"])
+        else:
+            use_sparse = bool(enable_sparse_attention)
+            eff_dense = dense_blocks
+            eff_tau = sparse_tau
+            eff_start = sparse_start_percent
+
+        if use_sparse:
             model = _apply_sol_sparse_attention(
                 model,
-                tau=sparse_tau,
-                dense_blocks=dense_blocks,
-                start_percent=sparse_start_percent,
+                tau=eff_tau,
+                dense_blocks=eff_dense,
+                start_percent=eff_start,
                 end_percent=1.0,
                 min_tokens=12288,
                 extra_tokens=256,

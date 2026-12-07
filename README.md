@@ -82,6 +82,7 @@ Every workflow JSON in [`example_workflows/`](example_workflows/) embeds Comfy R
    - [**Image-to-Video `I2V`**](https://raw.githubusercontent.com/Relic-Studios/ComfyUI-DWD-UltraFrame/main/example_workflows/03_DWD_UltraFrame_I2V_StartFrame_2plus1_3plus1.json)
    - [**First-to-Last Frame `F2L`**](https://raw.githubusercontent.com/Relic-Studios/ComfyUI-DWD-UltraFrame/main/example_workflows/04_DWD_UltraFrame_F2L_FirstToLast_2plus1_3plus1.json)
    - [**RTX 3090 / 24 GB Starter (`1080p` + `nvfp4_awq`)**](https://raw.githubusercontent.com/Relic-Studios/ComfyUI-DWD-UltraFrame/main/example_workflows/05_DWD_UltraFrame_RTX3090_24GB_Starter.json)
+   - [**Photorealism Dense10 + MMH3 Realism Slider (Zero-Plastic 2K)**](https://raw.githubusercontent.com/Relic-Studios/ComfyUI-DWD-UltraFrame/main/example_workflows/06_DWD_UltraFrame_Photoreal_Dense10_RealismSlider.json)
 2. Click **Install Missing Custom Nodes** in ComfyUI Manager (installs `comfyui-dwd-ultraframe` automatically from Comfy Registry — zero `ComfyUI-piFlow` needed!) and restart ComfyUI.
 3. Click **Download** on the ComfyUI Missing Models dialog (all 6 required models download automatically), then press **Run**!
 
@@ -126,7 +127,7 @@ python download_models.py --comfy ../..
 
 ## Included Production Nodes & Workflows
 
-### 5 Drag-and-Drop Workflows (`example_workflows/`)
+### 6 Drag-and-Drop Workflows (`example_workflows/`)
 After restarting ComfyUI, open **Templates → ComfyUI-DWD-UltraFrame** (or drag any JSON from [`example_workflows/`](example_workflows/) directly onto your canvas — every workflow supports **1-click Install Missing Custom Nodes** & **1-click Download Missing Models**!):
 
 1. **[`01_DWD_UltraFrame_T2V_2plus1_3plus1.json`](example_workflows/01_DWD_UltraFrame_T2V_2plus1_3plus1.json)** — Text-to-Video (`2+1 Fast` & `3+1 Cinema` in 1 dropdown!)
@@ -134,6 +135,18 @@ After restarting ComfyUI, open **Templates → ComfyUI-DWD-UltraFrame** (or drag
 3. **[`03_DWD_UltraFrame_I2V_StartFrame_2plus1_3plus1.json`](example_workflows/03_DWD_UltraFrame_I2V_StartFrame_2plus1_3plus1.json)** — Image-to-Video (auto-scales your start frame to both Low-Res and High-Res!)
 4. **[`04_DWD_UltraFrame_F2L_FirstToLast_2plus1_3plus1.json`](example_workflows/04_DWD_UltraFrame_F2L_FirstToLast_2plus1_3plus1.json)** — First-to-Last Frame morph (auto-scales both keyframes to Low-Res and High-Res!)
 5. **[`05_DWD_UltraFrame_RTX3090_24GB_Starter.json`](example_workflows/05_DWD_UltraFrame_RTX3090_24GB_Starter.json)** — RTX 3090 / 24 GB VRAM Starter (pre-configured with `qwen3vl_32b_minimax_h3_nvfp4_awq` + `1920×1088 ← 1024×576` `2+1 Fast`!)
+6. **[`06_DWD_UltraFrame_Photoreal_Dense10_RealismSlider.json`](example_workflows/06_DWD_UltraFrame_Photoreal_Dense10_RealismSlider.json)** — Zero-Plastic Photorealism (`attention_preset = Realism Dense10` + optional `MMH3-RealismSlider-V1` at `1.2`, matches full dense skin/lighting at ~0s extra time!)
+
+---
+
+## Photorealism Tip: Eliminating "Plastic / Oily" Skin at ~0s Extra Time
+
+For live-action portraits and close-ups, `DWDUltraFrameLoader` keeps the fast trained default (`dense_blocks = "0, 1"`) untouched — and includes an optional **`attention_preset`** dropdown plus dedicated workflow **[`06_DWD_UltraFrame_Photoreal_Dense10_RealismSlider.json`](example_workflows/06_DWD_UltraFrame_Photoreal_Dense10_RealismSlider.json)**:
+
+1. **Switch `attention_preset` → `Realism Dense10 (dense 0..3,44..49 | tau 0.70 | start 0.25)`** in `DWDUltraFrameLoader` (or `Full Dense` for max ceiling): matches 100% full 50-block dense attention on skin pores, hair, and lighting depth at virtually **0s extra runtime** (`57.0s` vs `57.0s` on RTX 5090, vs `83s` full dense).
+2. **Optional companion LoRA — [`[MMH3] Realism Slider V1`](https://civitai.com/models/3014078/mmh3-realism-slider)** (`2.6 MB`, rank-1 MLP LoRA on `blocks.25..49` by `alcaitiff`, tip by `thevegit0`): drop a standard `LoraLoaderModelOnly` (`strength = 1.2` to `1.5`) directly after `DWDUltraFrameLoader`. It stacks cleanly with zero extra render time, eliminates waxy/oily specular glare (`spec>235`: `-76%` to `-100%`), and cuts residual face speckle another `63–87%` while keeping freckles and pores crisp.
+
+![Photorealism Dense10 + MMH3 Realism Slider Comparison](assets/Realism_Dense10_Slider_Comparison.jpg)
 
 ### How to Switch `2+1` ↔ `3+1` & Change Low-Res / High-Res in 2 Seconds
 
