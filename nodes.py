@@ -87,19 +87,19 @@ MODE_PRESETS: dict[str, dict[str, float | int]] = {
 }
 
 ATTENTION_PRESETS: dict[str, dict[str, object] | None] = {
-    "Fast Default (dense 0,1 | tau 1.0)": {
+    "Fast Sparse (dense 0,1 | tau 1.0 — Fastest)": {
         "enable_sparse": True,
         "dense_blocks": "0, 1",
         "sparse_tau": 1.0,
         "sparse_start_percent": 0.0,
     },
-    "Realism Dense10 (dense 0..3,44..49 | tau 0.70 | start 0.25)": {
+    "Realism Dense10 (dense 0..3,44..49 | tau 0.70 | start 0.25 — Slower on Long Clips)": {
         "enable_sparse": True,
         "dense_blocks": "0, 1, 2, 3, 44, 45, 46, 47, 48, 49",
         "sparse_tau": 0.70,
         "sparse_start_percent": 0.25,
     },
-    "Full Dense (All 50 Blocks — Max Realism)": {
+    "Full Dense (All 50 Blocks — Max Realism, Slowest)": {
         "enable_sparse": False,
         "dense_blocks": "0, 1",
         "sparse_tau": 1.0,
@@ -418,8 +418,8 @@ class DWDUltraFrameLoader:
                 "attention_preset": (
                     list(ATTENTION_PRESETS.keys()),
                     {
-                        "default": "Fast Default (dense 0,1 | tau 1.0)",
-                        "tooltip": "Quick sparse/dense preset. 'Fast Default' = trained default (dense 0,1). 'Realism Dense10' = dense 0..3,44..49 + tau 0.70 + start 0.25 (matches full dense skin/pores at ~0s extra time!). 'Full Dense' = all 50 blocks dense. 'Custom' = use manual dense_blocks/tau/start above.",
+                        "default": "Fast Sparse (dense 0,1 | tau 1.0 — Fastest)",
+                        "tooltip": "Speed vs realism attention selector. 'Fast Sparse' = trained fastest default (best for 5–15s). 'Realism Dense10' = denser early/late blocks + tau 0.70 + start 0.25 (closer to full dense skin/pores; faster than Full Dense, though slower than Fast Sparse on longer 5–15s clips). 'Full Dense' = all 50 blocks dense (slowest). 'Custom' = use manual dense_blocks/tau/start above.",
                     },
                 ),
             },
@@ -442,7 +442,7 @@ class DWDUltraFrameLoader:
         sparse_tau: float = 1.0,
         sparse_start_percent: float = 0.0,
         auto_download_if_missing: bool = True,
-        attention_preset: str = "Fast Default (dense 0,1 | tau 1.0)",
+        attention_preset: str = "Fast Sparse (dense 0,1 | tau 1.0 — Fastest)",
     ):
         image_model = model.model.model_config.unet_config.get("image_model")
         if image_model not in ADAPTER_KEY_RULES:
@@ -468,10 +468,10 @@ class DWDUltraFrameLoader:
         model = _apply_h3_sigma_shift(model, shift_video=shift_video, shift_audio=shift_audio)
         preset_cfg = ATTENTION_PRESETS.get(attention_preset)
         if preset_cfg is not None:
-            # Honor explicit enable_sparse_attention=False even if preset is left on Fast Default
+            # Honor explicit enable_sparse_attention=False even if preset is left on Fast Sparse
             use_sparse = bool(enable_sparse_attention) and bool(preset_cfg["enable_sparse"])
-            # For Fast Default, also honor manual edits to dense_blocks/tau/start if user tweaked them
-            if attention_preset == "Fast Default (dense 0,1 | tau 1.0)":
+            # For Fast Sparse default, also honor manual edits to dense_blocks/tau/start if user tweaked them
+            if attention_preset == "Fast Sparse (dense 0,1 | tau 1.0 — Fastest)":
                 eff_dense = dense_blocks
                 eff_tau = sparse_tau
                 eff_start = sparse_start_percent

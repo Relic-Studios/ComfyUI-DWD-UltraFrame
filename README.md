@@ -135,16 +135,19 @@ After restarting ComfyUI, open **Templates → ComfyUI-DWD-UltraFrame** (or drag
 3. **[`03_DWD_UltraFrame_I2V_StartFrame_2plus1_3plus1.json`](example_workflows/03_DWD_UltraFrame_I2V_StartFrame_2plus1_3plus1.json)** — Image-to-Video (auto-scales your start frame to both Low-Res and High-Res!)
 4. **[`04_DWD_UltraFrame_F2L_FirstToLast_2plus1_3plus1.json`](example_workflows/04_DWD_UltraFrame_F2L_FirstToLast_2plus1_3plus1.json)** — First-to-Last Frame morph (auto-scales both keyframes to Low-Res and High-Res!)
 5. **[`05_DWD_UltraFrame_RTX3090_24GB_Starter.json`](example_workflows/05_DWD_UltraFrame_RTX3090_24GB_Starter.json)** — RTX 3090 / 24 GB VRAM Starter (pre-configured with `qwen3vl_32b_minimax_h3_nvfp4_awq` + `1920×1088 ← 1024×576` `2+1 Fast`!)
-6. **[`06_DWD_UltraFrame_Photoreal_Dense10_RealismSlider.json`](example_workflows/06_DWD_UltraFrame_Photoreal_Dense10_RealismSlider.json)** — Zero-Plastic Photorealism (`attention_preset = Realism Dense10` + optional `MMH3-RealismSlider-V1` at `1.2`, matches full dense skin/lighting at ~0s extra time!)
+6. **[`06_DWD_UltraFrame_Photoreal_Dense10_RealismSlider.json`](example_workflows/06_DWD_UltraFrame_Photoreal_Dense10_RealismSlider.json)** — Zero-Plastic Photorealism (`attention_preset = Realism Dense10` selector + optional `MMH3-RealismSlider-V1` at `1.2`)
 
 ---
 
-## Photorealism Tip: Eliminating "Plastic / Oily" Skin at ~0s Extra Time
+## Photorealism Tip: Eliminating "Plastic / Oily" Skin (`attention_preset` Selector + `MMH3-RealismSlider-V1`)
 
-For live-action portraits and close-ups, `DWDUltraFrameLoader` keeps the fast trained default (`dense_blocks = "0, 1"`) untouched — and includes an optional **`attention_preset`** dropdown plus dedicated workflow **[`06_DWD_UltraFrame_Photoreal_Dense10_RealismSlider.json`](example_workflows/06_DWD_UltraFrame_Photoreal_Dense10_RealismSlider.json)**:
+Because adding more dense attention blocks adds significant compute on longer 5s–15s clips (where sparse attention provides the biggest speedup), `DWDUltraFrameLoader` keeps **`Fast Sparse (dense 0,1 | tau 1.0 — Fastest)`** as the default and exposes an **`attention_preset` selector** right inside every workflow — plus our pre-wired workflow **[`06_DWD_UltraFrame_Photoreal_Dense10_RealismSlider.json`](example_workflows/06_DWD_UltraFrame_Photoreal_Dense10_RealismSlider.json)**:
 
-1. **Switch `attention_preset` → `Realism Dense10 (dense 0..3,44..49 | tau 0.70 | start 0.25)`** in `DWDUltraFrameLoader` (or `Full Dense` for max ceiling): matches 100% full 50-block dense attention on skin pores, hair, and lighting depth at virtually **0s extra runtime** (`57.0s` vs `57.0s` on RTX 5090, vs `83s` full dense).
-2. **Optional companion LoRA — [`[MMH3] Realism Slider V1`](https://civitai.com/models/3014078/mmh3-realism-slider)** (`2.6 MB`, rank-1 MLP LoRA on `blocks.25..49` by `alcaitiff`, tip by `thevegit0`): drop a standard `LoraLoaderModelOnly` (`strength = 1.2` to `1.5`) directly after `DWDUltraFrameLoader`. It stacks cleanly with zero extra render time, eliminates waxy/oily specular glare (`spec>235`: `-76%` to `-100%`), and cuts residual face speckle another `63–87%` while keeping freckles and pores crisp.
+1. **Optional `attention_preset` selector in `DWDUltraFrameLoader`**:
+   - **`Fast Sparse (dense 0,1 | tau 1.0 — Fastest)`** *(default)*: Best speed for 5s–15s renders.
+   - **`Realism Dense10 (dense 0..3,44..49 | tau 0.70 | start 0.25)`**: Closely matches full 50-block dense attention on close-up skin pores, hair, and lighting while staying faster than Full Dense (negligible overhead on short 3s clips, noticeable extra compute on longer 5s–15s clips).
+   - **`Full Dense (All 50 Blocks — Max Realism, Slowest)`**: Disables sparse attention completely for maximum fidelity.
+2. **Optional companion LoRA — [`[MMH3] Realism Slider V1`](https://civitai.com/models/3014078/mmh3-realism-slider)** (`2.6 MB`, rank-1 MLP LoRA on `blocks.25..49` by `alcaitiff`, tip by `thevegit0`): drop a standard `LoraLoaderModelOnly` (`strength = 1.2` to `1.5`) directly after `DWDUltraFrameLoader`. The slider itself adds **zero extra render time** on both `Fast Sparse` and `Realism Dense10`, removes waxy/oily specular glare (`spec>235`: `-76%` to `-100%`), and cuts residual face speckle another `63–87%` while keeping freckles and pores crisp.
 
 ![Photorealism Dense10 + MMH3 Realism Slider Comparison](assets/Realism_Dense10_Slider_Comparison.jpg)
 
