@@ -32,6 +32,7 @@ from .dwd_runtime import (
     load_adapter_module,
     patch_model_with_adapter,
 )
+from .extend_nodes import EXTEND_NODE_CLASS_MAPPINGS, EXTEND_NODE_DISPLAY_NAME_MAPPINGS
 from .model import DWDDeSeam3DV2, extract_deseam_state_dict, refine_images_tensor
 
 install_minimax_h3_lora_keys_hook()
@@ -1007,6 +1008,8 @@ NODE_CLASS_MAPPINGS = {
     "DWDUltraFrameConfig": DWDUltraFrameConfig,
     "DWDUltraFrameDecode": DWDUltraFrameDecode,
     "DWDUltraFramePromptHelper": DWDUltraFramePromptHelper,
+    # Zero-VAE-Encode Video Extend & Loop nodes
+    **EXTEND_NODE_CLASS_MAPPINGS,
     # Backward-compatible nodes
     "DWDUnifiedAdapterLoader": DWDUnifiedAdapterLoader,
     "DWDDecodePerfected": DWDDecodePerfected,
@@ -1020,6 +1023,7 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "DWDUltraFrameConfig": "DWD UltraFrame Setup (2+1 / 3+1 + Resolution)",
     "DWDUltraFrameDecode": "DWD UltraFrame Decode (Zero 5B VAE)",
     "DWDUltraFramePromptHelper": "DWD UltraFrame 6-Section Prompt Helper",
+    **EXTEND_NODE_DISPLAY_NAME_MAPPINGS,
     "DWDUnifiedAdapterLoader": "Load Unified DWD Adapter (Advanced)",
     "DWDDecodePerfected": "DWD Decode Perfected (Advanced)",
     "DWDSplitSigmaSchedule": "DWD Split-Sigma Schedule (Legacy)",

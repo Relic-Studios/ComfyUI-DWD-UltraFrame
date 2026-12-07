@@ -83,6 +83,7 @@ Every workflow JSON in [`example_workflows/`](example_workflows/) embeds Comfy R
    - [**First-to-Last Frame `F2L`**](https://raw.githubusercontent.com/Relic-Studios/ComfyUI-DWD-UltraFrame/main/example_workflows/04_DWD_UltraFrame_F2L_FirstToLast_2plus1_3plus1.json)
    - [**RTX 3090 / 24 GB Starter (`1080p` + `nvfp4_awq`)**](https://raw.githubusercontent.com/Relic-Studios/ComfyUI-DWD-UltraFrame/main/example_workflows/05_DWD_UltraFrame_RTX3090_24GB_Starter.json)
    - [**Photorealism Dense10 + MMH3 Realism Slider (Zero-Plastic 2K)**](https://raw.githubusercontent.com/Relic-Studios/ComfyUI-DWD-UltraFrame/main/example_workflows/06_DWD_UltraFrame_Photoreal_Dense10_RealismSlider.json)
+   - [**Zero-VAE-Encode Video + Audio Extend (`17f` Block-Aligned)**](https://raw.githubusercontent.com/Relic-Studios/ComfyUI-DWD-UltraFrame/main/example_workflows/07_DWD_UltraFrame_VideoExtend_ZeroVAEEncode.json)
 2. Click **Install Missing Custom Nodes** in ComfyUI Manager (installs `comfyui-dwd-ultraframe` automatically from Comfy Registry — zero `ComfyUI-piFlow` needed!) and restart ComfyUI.
 3. Click **Download** on the ComfyUI Missing Models dialog (all 6 required models download automatically), then press **Run**!
 
@@ -127,7 +128,7 @@ python download_models.py --comfy ../..
 
 ## Included Production Nodes & Workflows
 
-### 6 Drag-and-Drop Workflows (`example_workflows/`)
+### 7 Drag-and-Drop Workflows (`example_workflows/`)
 After restarting ComfyUI, open **Templates → ComfyUI-DWD-UltraFrame** (or drag any JSON from [`example_workflows/`](example_workflows/) directly onto your canvas — every workflow supports **1-click Install Missing Custom Nodes** & **1-click Download Missing Models**!):
 
 1. **[`01_DWD_UltraFrame_T2V_2plus1_3plus1.json`](example_workflows/01_DWD_UltraFrame_T2V_2plus1_3plus1.json)** — Text-to-Video (`2+1 Fast` & `3+1 Cinema` in 1 dropdown!)
@@ -136,6 +137,17 @@ After restarting ComfyUI, open **Templates → ComfyUI-DWD-UltraFrame** (or drag
 4. **[`04_DWD_UltraFrame_F2L_FirstToLast_2plus1_3plus1.json`](example_workflows/04_DWD_UltraFrame_F2L_FirstToLast_2plus1_3plus1.json)** — First-to-Last Frame morph (auto-scales both keyframes to Low-Res and High-Res!)
 5. **[`05_DWD_UltraFrame_RTX3090_24GB_Starter.json`](example_workflows/05_DWD_UltraFrame_RTX3090_24GB_Starter.json)** — RTX 3090 / 24 GB VRAM Starter (pre-configured with `qwen3vl_32b_minimax_h3_nvfp4_awq` + `1920×1088 ← 1024×576` `2+1 Fast`!)
 6. **[`06_DWD_UltraFrame_Photoreal_Dense10_RealismSlider.json`](example_workflows/06_DWD_UltraFrame_Photoreal_Dense10_RealismSlider.json)** — Zero-Plastic Photorealism (`attention_preset = Realism Dense10` selector + optional `MMH3-RealismSlider-V1` at `1.2`)
+7. **[`07_DWD_UltraFrame_VideoExtend_ZeroVAEEncode.json`](example_workflows/07_DWD_UltraFrame_VideoExtend_ZeroVAEEncode.json)** — **Zero-VAE-Encode Video + Audio Extension** (carries Stage-1 `denoised_output` with exact `17`-frame / `5`-token causal VAE block alignment + auto-joins Segment 1 & Segment 2 into one continuous video!)
+
+---
+
+## Zero-VAE-Encode Video & Audio Extension (How It Works Without Quality Loss)
+
+Extending DWD videos naively by carrying the final Stage-2 latent degrades quality and causes color/darkening shifts, while re-encoding DWD pixels through the 5B Video VAE negates DWD's speed advantage. **`v1.2.0` adds 4 dedicated native-latent Extend & Loop nodes** that solve this cleanly with **zero `vae.encode`**:
+
+- **`DWDUltraFrameExtendSplice`**: Takes the previous clip's **Stage-1 `denoised_output` (low-res) latent** — *not* Stage 2's DWD-head latent — drops any partial trailing `17n + 5` tokens (`2` tokens = `5` frames), slices a complete **5-token (`17`-frame) causal VAE block** (or `34f` / `51f`), locks it in Stage 1 with `noise_mask = 0.0` (alongside the matching audio latent tail), and lets Stage 2 refine the entire extended clip **once** (zero double-refinement shift, zero split-block variance spike!). Also supports seamless **Loop closure** (`loop_head_stage1_latent`, `loop_frames`, `loop_ramp`).
+- **`DWDUltraFrameSaveLatent` & `DWDUltraFrameLoadLatent`**: Save and reload Stage-1 `denoised_output` AV latents safely as `.safetensors` (`ComfyUI/output/dwd_ultraframe_latents/`) to chain multi-segment extensions across separate runs.
+- **`DWDUltraFrameJoinExtension`**: Uses `trim_prev_frames` and `overlap_frames` directly from `DWDUltraFrameExtendSplice` to seamlessly trim and join Segment 1 + Segment 2 video & stereo audio with exact frame alignment.
 
 ---
 

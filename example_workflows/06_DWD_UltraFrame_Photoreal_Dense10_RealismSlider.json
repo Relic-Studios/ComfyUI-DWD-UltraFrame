@@ -197,7 +197,7 @@
       "properties": {
         "Node name for S&R": "DWDUltraFrameLoader",
         "cnr_id": "comfyui-dwd-ultraframe",
-        "ver": "1.1.3",
+        "ver": "1.2.0",
         "aux_id": "Relic-Studios/ComfyUI-DWD-UltraFrame",
         "models": [
           {
@@ -654,7 +654,7 @@
       "properties": {
         "Node name for S&R": "DWDUltraFrameConfig",
         "cnr_id": "comfyui-dwd-ultraframe",
-        "ver": "1.1.3",
+        "ver": "1.2.0",
         "aux_id": "Relic-Studios/ComfyUI-DWD-UltraFrame"
       },
       "title": "DWD UltraFrame Setup (2+1 / 3+1 + Resolution)",
@@ -740,7 +740,7 @@
       "properties": {
         "Node name for S&R": "DWDUltraFramePromptHelper",
         "cnr_id": "comfyui-dwd-ultraframe",
-        "ver": "1.1.3",
+        "ver": "1.2.0",
         "aux_id": "Relic-Studios/ComfyUI-DWD-UltraFrame"
       },
       "title": "Prompt (6-Section Context-IR)",
@@ -1387,7 +1387,7 @@
       "properties": {
         "Node name for S&R": "DWDUltraFrameDecode",
         "cnr_id": "comfyui-dwd-ultraframe",
-        "ver": "1.1.3",
+        "ver": "1.2.0",
         "aux_id": "Relic-Studios/ComfyUI-DWD-UltraFrame"
       },
       "title": "DWD UltraFrame Decode (Zero 5B VAE)",
