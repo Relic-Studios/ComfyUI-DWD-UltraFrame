@@ -47,6 +47,52 @@ _DESEAM_DIR = os.path.join(folder_paths.models_dir, "dwd_deseam3d")
 os.makedirs(_DESEAM_DIR, exist_ok=True)
 folder_paths.add_model_folder_path("dwd_deseam3d", _DESEAM_DIR)
 
+
+def _auto_register_external_latent_upscale_paths() -> None:
+    """Auto-discover external `latent_upscale_models` (and nested `latent_upscaler`) folders
+    alongside model roots configured via `extra_model_paths.yaml`, preventing empty
+    `LatentUpscaleModelLoader` dropdowns when users forget to map `latent_upscale_models:`.
+    """
+    try:
+        existing = {
+            os.path.normcase(os.path.realpath(p))
+            for p in folder_paths.get_folder_paths("latent_upscale_models")
+            if p
+        }
+    except Exception:
+        existing = set()
+
+    candidate_roots: set[str] = set()
+    for folder_type in ("loras", "diffusion_models", "unet", "vae", "text_encoders", "checkpoints"):
+        try:
+            for p in folder_paths.get_folder_paths(folder_type):
+                if p:
+                    parent = os.path.dirname(os.path.normpath(p))
+                    if parent:
+                        candidate_roots.add(parent)
+        except Exception:
+            continue
+
+    # Also catch nested `latent_upscale_models/latent_upscaler/` created by `hf download --local-dir`
+    candidate_dirs: list[str] = []
+    for root in sorted(candidate_roots):
+        candidate_dirs.append(os.path.join(root, "latent_upscale_models"))
+        candidate_dirs.append(os.path.join(root, "latent_upscaler"))
+        candidate_dirs.append(os.path.join(root, "latent_upscale_models", "latent_upscaler"))
+    for p in list(existing):
+        candidate_dirs.append(os.path.join(p, "latent_upscaler"))
+
+    for cand in candidate_dirs:
+        if os.path.isdir(cand):
+            norm = os.path.normcase(os.path.realpath(cand))
+            if norm not in existing:
+                folder_paths.add_model_folder_path("latent_upscale_models", cand)
+                existing.add(norm)
+                print(f"[DWD UltraFrame] Auto-registered latent_upscale_models path: {cand}")
+
+
+_auto_register_external_latent_upscale_paths()
+
 # ---------------------------------------------------------------------------
 # Resolution & Schedule Presets (RTX 3090 24GB, RTX 4090, RTX 5090, PRO 6000)
 # ---------------------------------------------------------------------------

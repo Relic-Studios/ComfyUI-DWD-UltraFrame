@@ -13,7 +13,7 @@
 - **Distilled Directly from MiniMax H3 `Ref2VA` (Fixes `pi-H3`'s Reference Gap)**: Official `pi-H3` was distilled on T2V/FL2V and degrades heavily on multi-reference conditioning. `DWD UltraFrame` is explicitly distilled from the **official MiniMax H3 `Ref2VA` teacher** — unlocking crisp, identity-locked **multi-reference `R2V` (1–9 reference images)** alongside `T2V`, `I2V`, and `F2L` in one `2.55 GiB` file.
 - **100% Standalone — Zero External Custom Nodes**: Bundles the MiniMax H3 DWD runtime cleanly inside `dwd_runtime/` (GNU AGPL-3.0-or-later, derived from LakonLab's `ComfyUI-piFlow`). Works out of the box on stock ComfyUI `v0.46+` with **no `ComfyUI-piFlow` dependency** and **zero extra pip packages**.
 - **0% Synthetic Sharpening — Pure Real-4K Mode-Seeking DMD2 + Audio-DMD2**: Eliminates the glittering speckle (`-96%` to `-100%`), diagonal crackle, and `16×16` patch-grid seams of raw DWD adapters while running **faster than Base `pi-H3` 4-Step** in `2+1` mode. Includes a dedicated `shift_audio = 6.0` Audio-DMD2 + Stage-2 `blocks.46..49` audio velocity lock pass (`-67%` to `-81%` Stage-2 audio velocity error).
-- **Runs on RTX 3090 (24 GB), RTX 4090 (24 GB), RTX 5090 (32 GB) & RTX PRO 6000 (96 GB)**: Built-in **RTX 3090 / 24 GB** resolution presets + automatic `sol-attn` → dense attention fallback on Ampere (SM86) + ~10 GB VRAM saved by skipping the 5B Video VAE decode.
+- **Runs on RTX 3090 (24 GB), RTX 4090 (24 GB), RTX 5090 (32 GB) & RTX PRO 6000 (96 GB)**: Built-in **RTX 3090 / 24 GB** resolution presets (`1080p 124f` verified in **`106.6 s`** cold on a 3090) + automatic `sol-attn` → dense attention fallback on Ampere (`SM86`) + skips the ~89 s / ~10 GB 5B Video VAE decode pass.
 
 ![DWD UltraFrame Multi-Genre 2K Showcase](assets/DWD_UltraFrame_GenreShowcase_8Grid.jpg)
 
@@ -57,14 +57,24 @@ All timings measured end-to-end (including sampling, native FP16 latent upscale,
 
 ## GPU & VRAM Compatibility (Including RTX 3090 24 GB)
 
-Skipping MiniMax H3's 5B Video VAE decode saves **~10 GB of peak VRAM** compared to standard H3 pipelines, allowing `DWD UltraFrame` to run cleanly down to **24 GB consumer GPUs (RTX 3090 / RTX 4090)** via ComfyUI's built-in dynamic VRAM / block offloading:
+Skipping MiniMax H3's 5B Video VAE decode eliminates its **~9–10 GB decode footprint** and saves **~89 seconds of decode time on an RTX 3090** (`1.83×` faster end-to-end). *(Note on 24 GB GPUs: because ComfyUI's dynamic memory manager already unloads the 19.5 GiB INT8 UNet before `VAEDecode`, overall peak VRAM on a 24 GB card is set by the INT8 UNet at ~`23.3 GB` either way — the win on 24 GB cards is the ~89 s decode speedup and zero 2K VAE-tile overhead, while the ~10 GB VRAM savings applies when keeping weights resident on 32–96 GB GPUs.)*
 
 | GPU | VRAM / Arch | Recommended Base UNET & Text Encoder | Recommended Mode & Presets | Notes |
 | :--- | :---: | :--- | :--- | :--- |
-| **RTX 3090 / 3090 Ti** | `24 GB` (Ampere `SM86`) | `minimax_h3_ref2va_pruned_int8_convrot` + **`qwen3vl_32b_minimax_h3_nvfp4_awq`** | **`2+1 Fast`** · **`RTX 3090 / 24GB`** presets (`1280×704`, `1088×1920`, `1920×1088`, `73f–124f`) | ComfyUI `BlockSparseAttention` automatically falls back to dense SDPA/Flash on `SM86` (zero crashes). Use 32–64 GB system RAM for smooth ComfyUI dynamic VRAM offload (`64 GB` RAM also supports `2K` offload). |
+| **RTX 3090 / 3090 Ti** | `24 GB` (Ampere `SM86`) | `minimax_h3_ref2va_pruned_int8_convrot` + **`qwen3vl_32b_minimax_h3_nvfp4_awq`** | **`2+1 Fast`** · **`RTX 3090 / 24GB`** presets (`1280×704`, `1088×1920`, `1920×1088`, `73f–124f`) | ComfyUI `BlockSparseAttention` automatically falls back to dense SDPA/Flash on `SM86` (zero crashes). Verified **`106.6 s`** cold for `1920×1088 × 124f`. Use 32–64 GB system RAM for smooth ComfyUI dynamic VRAM offload (`64 GB` RAM also supports `2K` offload). |
 | **RTX 4090** | `24 GB` (Ada `SM89`) | `minimax_h3_ref2va_pruned_int8_convrot` + `qwen3vl_32b_minimax_h3_nvfp4_awq` | **`2+1 Fast`** · `1080p` (`73f–192f`) or `2K` (`73f–124f`) | Full `sol-attn` sparse acceleration supported natively. |
 | **RTX 5090** | `32 GB` (Blackwell `SM120`) | `minimax_h3_ref2va_pruned_int8_convrot` + `int8_convrot` (or `nvfp4_awq`) | **`2+1 Fast` & `3+1 Cinema`** · Full `2K` (`1440×2560`, `2560×1440`) up to `15s` (`362f`) | Flagship benchmark GPU (`45.6s` 5s 1080p, `68.1s` 5s 2K, `157.9s` 15s 1080p). |
 | **RTX PRO 6000 / H100 / H200** | `80–96+ GB` | `minimax_h3_ref2va_pruned_bf16` or `int8_convrot` | **`3+1 Cinema`** · Full `2K` `362f` (`15.1s`) + 9-ref R2V | Zero CPU offload needed; full `BF16` native option. |
+
+### Community-Verified RTX 3090 (24 GB) Cold-Start Benchmark
+
+Measured unmodified on `05_DWD_UltraFrame_RTX3090_24GB_Starter.json` (`1920×1088`, `124 frames`, `2+1 Fast` 3 steps, ComfyUI `0.46.0`, PyTorch `2.12.1+cu130`) by [@yanbangqing-beep](https://github.com/yanbangqing-beep/h3-3090-bench) ([#1](https://github.com/Relic-Studios/ComfyUI-DWD-UltraFrame/issues/1)):
+
+| Configuration (RTX 3090 24 GB, `1920×1088 × 124f`, `2+1 Fast`) | Cold Wall Time | Peak VRAM | Notes |
+| :--- | :---: | :---: | :--- |
+| **`DWDUltraFrameDecode` (dense fallback, default)** | **`106.6 s`** | `23.3 GB` | **`1.83×` faster** — skips ~89 s 5B VAE decode |
+| **`DWDUltraFrameDecode` + `MiniMaxH3SparkAttentionSM86` (speed)** | **`102.1 s`** | `23.3 GB` | ~4% delta at 3 steps (dense fallback is already near-optimal) |
+| **Same Stage-2 latents swapped to `VAEDecode` (5B Video VAE)** | `195.6 s` | `23.3 GB` | `+89.0 s` decode cost; sharper micro-texture & deeper contrast (see trade-offs below) |
 
 ---
 
@@ -100,24 +110,45 @@ git clone https://github.com/Relic-Studios/ComfyUI-DWD-UltraFrame.git
 
 ### Step 2 — Download the Model Weights
 
-**Automatic download inside ComfyUI:** All 4 bundled workflows include ComfyUI's native missing-model auto-download metadata, and `Load DWD UltraFrame Adapter` (`auto_download_if_missing = True`) automatically fetches `DWD_Ultraframe.safetensors` from Hugging Face on first run!
+**Automatic download inside ComfyUI:** All 7 bundled workflows include ComfyUI's native missing-model auto-download metadata (with verified exact subfolder URLs), and `Load DWD UltraFrame Adapter` (`auto_download_if_missing = True`) automatically fetches `DWD_Ultraframe.safetensors` from Hugging Face on first run!
 
-**Or run the one-command SHA-256 verified downloader:**
+**Or run the one-command verified downloader** (automatically flattens Hugging Face subfolders like `latent_upscaler/` and blocks 0-byte 404 files):
 ```bash
 cd ComfyUI/custom_nodes/ComfyUI-DWD-UltraFrame
+
+# Adapter only (SHA-256 verified):
 python download_models.py --comfy ../..
+
+# Adapter + H3 latent upscaler (if you already have base MiniMax H3 files):
+python download_models.py --comfy ../.. --upscaler
+
+# Complete 6-file stack (RTX 5090 / 32 GB+):
+python download_models.py --comfy ../.. --all
+
+# Complete 6-file stack for RTX 3090 / 4090 (24 GB — uses NVFP4 AWQ text encoder):
+python download_models.py --comfy ../.. --all --rtx3090
+
+# Using an external shared models folder (extra_model_paths.yaml):
+python download_models.py --models-dir /path/to/shared/models --all --rtx3090
 ```
 
-**Or download manually into `ComfyUI/models/`:**
+**Or download manually into `ComfyUI/models/` using the exact direct file links below:**
 
-| File | Size | Folder inside `ComfyUI/models/` | Source |
+| File | Size | Folder inside `ComfyUI/models/` | Exact Direct Download Link |
 | :--- | :---: | :--- | :--- |
-| **`DWD_Ultraframe.safetensors`** | `2.55 GiB` | `models/loras/` | [Relic-Studios/DWD-UltraFrame](https://huggingface.co/Relic-Studios/DWD-UltraFrame) |
-| **`minimax_h3_ref2va_pruned_int8_convrot.safetensors`** *(recommended stock INT8; or `minimax_h3_ref2va_pruned_bf16.safetensors`)* | `19.5 GiB` | `models/diffusion_models/` | [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3) |
-| **`qwen3vl_32b_minimax_h3_int8_convrot.safetensors`** *(or **`nvfp4_awq`** `14.6 GiB` for **RTX 3090 / 4090 24 GB**)* | `25.3 GiB` / `14.6 GiB` | `models/text_encoders/` | [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3) |
-| **`minimax_h3_video_vae_fp16.safetensors`** *(ref/keyframe encode only — zero decode!)* | `4.85 GiB` | `models/vae/` | [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3) |
-| **`minimax_h3_audio_vae_fp32.safetensors`** | `577 MiB` | `models/vae/` | [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3) |
-| **`h3_upscaler_lms_v0.1.safetensors`** | `659 MiB` | `models/latent_upscale_models/` | [Alissonerdx/Minimax-H3-ComfyUI](https://huggingface.co/Alissonerdx/Minimax-H3-ComfyUI) |
+| **`DWD_Ultraframe.safetensors`** | `2.55 GiB` | `models/loras/` | [Direct Download](https://huggingface.co/Relic-Studios/DWD-UltraFrame/resolve/main/DWD_Ultraframe.safetensors) ([Repo](https://huggingface.co/Relic-Studios/DWD-UltraFrame)) |
+| **`minimax_h3_ref2va_pruned_int8_convrot.safetensors`** *(stock INT8; or `bf16`)* | `19.5 GiB` | `models/diffusion_models/` | [Direct Download](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors) ([Repo](https://huggingface.co/Comfy-Org/MiniMax-H3)) |
+| **`qwen3vl_32b_minimax_h3_int8_convrot.safetensors`** *(32 GB+)* | `25.3 GiB` | `models/text_encoders/` | [Direct Download](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/text_encoders/qwen3vl_32b_minimax_h3_int8_convrot.safetensors) ([Repo](https://huggingface.co/Comfy-Org/MiniMax-H3)) |
+| **`qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors`** *(RTX 3090 / 4090 24 GB)* | `14.6 GiB` | `models/text_encoders/` | [Direct Download](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors) ([Repo](https://huggingface.co/Comfy-Org/MiniMax-H3)) |
+| **`minimax_h3_video_vae_fp16.safetensors`** *(ref/keyframe encode, or optional 5B hero decode)* | `4.85 GiB` | `models/vae/` | [Direct Download](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_fp16.safetensors) ([Repo](https://huggingface.co/Comfy-Org/MiniMax-H3)) |
+| **`minimax_h3_audio_vae_fp32.safetensors`** | `577 MiB` | `models/vae/` | [Direct Download](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors) ([Repo](https://huggingface.co/Comfy-Org/MiniMax-H3)) |
+| **`h3_upscaler_lms_v0.1.safetensors`** *(inside `latent_upscaler/` on HF!)* | `659 MiB` | `models/latent_upscale_models/` | [Direct Download](https://huggingface.co/Alissonerdx/Minimax-H3-ComfyUI/resolve/main/latent_upscaler/h3_upscaler_lms_v0.1.safetensors) ([Repo](https://huggingface.co/Alissonerdx/Minimax-H3-ComfyUI)) |
+
+> **External Model Folders (`extra_model_paths.yaml`) Note:** `ComfyUI-DWD-UltraFrame` `v1.2.1+` automatically discovers sibling `latent_upscale_models/` (and nested `latent_upscaler/`) folders alongside your external `loras`/`diffusion_models`/`vae` directories at startup so `LatentUpscaleModelLoader` never comes up empty. If you also want ComfyUI core to map it explicitly, add:
+> ```yaml
+> latent_upscale_models: latent_upscale_models
+> ```
+> to your `extra_model_paths.yaml`. Note that `h3_upscaler_lms_v0.1.safetensors` lives inside the `latent_upscaler/` subfolder on Hugging Face (not the repo root) — use the direct link above or `download_models.py --upscaler` so it lands cleanly at `models/latent_upscale_models/h3_upscaler_lms_v0.1.safetensors`.
 
 **SHA-256 (`DWD_Ultraframe.safetensors`):**
 ```text
@@ -191,6 +222,7 @@ Every workflow is driven by **one single control node** — **`DWD UltraFrame Se
 Read the complete phase-by-phase engineering chronicle — including **Ref2VA distillation**, our `BF16` half-ULP stall fix, the `MixedPrecisionOps.Linear._apply` autograd detachment discovery, why synthetic sharpening losses (`rsharp`, `GAN`, `FFT`, `contrast`) deep-fry skin while **0% synthetic pure real-4K DMD2 + DINOv2/VGG16** won our 16-scene double-blind audit **19 / 32 (`8/16` unanimous `2–0` sweeps, `0` DQs)**, and our `shift_audio = 6.0` Audio-DMD2 + Stage-2 audio velocity lock pass — in [**`TECHNICAL_REPORT.md`**](TECHNICAL_REPORT.md).
 
 ### Known Trade-offs & Upcoming Roadmap
+- **Zero-VAE Pixel Head (`SolH3DWDHead`) vs. 5B Video VAE Decode**: `DWDUltraFrameDecode` decodes directly from DiT hidden states in `<1 s` (saving **~89 s** per `1080p × 124f` take on an RTX 3090), which is an approximate direct decoder rather than a lossless clone of the 5B 3D VAE. Independent RTX 3090 measurements ([#1](https://github.com/Relic-Studios/ComfyUI-DWD-UltraFrame/issues/1)) on identical `2+1 Fast` Stage-2 latents show `SolH3DWDHead` sits ~`26.2–26.6 dB` PSNR from the 5B VAE with softer high-frequency texture and ~`5–6` luma levels brighter tone. **Pro tip (Best of Both Worlds):** Because `DWD UltraFrame` still emits clean, standard MiniMax H3 Stage-2 latents, you can **iterate fast in ~106 s with `DWDUltraFrameDecode`**, and once you lock a hero seed, simply **swap `DWDUltraFrameDecode` for standard `VAEDecode` (`minimax_h3_video_vae_fp16`)** (and/or switch to `3+1 Cinema`) to get full 5B-VAE micro-sharpness on the exact same shot.
 - **Sparse Attention (`sol-attn`)**: Using `dense_blocks = "0, 1"` maximizes speed on RTX 4090 / 5090 / PRO 6000 (and auto-falls back to dense on RTX 3090). On rare high-contrast edges or flat skies, switching `dense_blocks` to `"0, 1, 48, 49"` or `sparse_start_percent` to `0.25` in `DWDUltraFrameLoader` trades ~4–8% render time for extra spatial smoothness.
 - **Audio & Next-Gen Upscaling Roadmap**: `DWD_Ultraframe.safetensors` includes our `shift_audio = 6.0` Audio-DMD2 + Stage-2 `blocks.46..49` audio lock (`-67%` to `-81%` Stage-2 audio velocity error); an extended audio-decoupled polish pass and multi-tile 4K/8K upscaling suite are planned next.
 
@@ -202,6 +234,7 @@ Read the complete phase-by-phase engineering chronicle — including **Ref2VA di
 - **LakonLab / Hansheng Chen** ([Lakonik/pi-H3](https://huggingface.co/Lakonik/pi-H3) & [ComfyUI-piFlow](https://github.com/Lakonik/ComfyUI-piFlow)) — for pioneering `pi-H3` Decoder-Free Diffusion (`DWD`), `SolH3DWDHead`, and `ComfyUI-piFlow` (whose AGPL-3.0 MiniMax H3 DWD runtime components power `dwd_runtime/`).
 - **ComfyOrg** ([ComfyUI](https://github.com/comfyanonymous/ComfyUI) & [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3)) — for ComfyUI v0.46, `BlockSparseAttention`, and official quantized packaging (`minimax_h3_ref2va_pruned_int8_convrot`).
 - **Alissonerdx & LBH-123-AI** — for `h3_upscaler_lms_v0.1.safetensors`.
+- **[@yanbangqing-beep](https://github.com/yanbangqing-beep/h3-3090-bench)** — for independent cold-start RTX 3090 (24 GB) benchmarks, 5B-VAE PSNR/luma comparison, and install-path debugging ([#1](https://github.com/Relic-Studios/ComfyUI-DWD-UltraFrame/issues/1)).
 - **Pom (Peter O'Malley), MatlowAI, Ashmotv & the [Banodoco](https://banodoco.ai/) Community** — for open-source video tooling, community testing, and research inspiration.
 - **Real Multi-Domain Datasets** (zero AI-generated training clips): [APRIL-AIGC/UltraVideo](https://huggingface.co/datasets/APRIL-AIGC/UltraVideo), [Blender Open Movies](https://studio.blender.org/films/), and [Sakugabooru](https://huggingface.co/datasets/trojblue/sakugabooru2025).
 
