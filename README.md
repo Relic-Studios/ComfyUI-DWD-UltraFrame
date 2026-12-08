@@ -61,7 +61,46 @@ python download_models.py --comfy ../.. --all --rtx3090  # 24 GB GPUs (NVFP4 AWQ
 
 ---
 
-## 1:1 Native-Pixel Comparisons *(Raw DWD Pixels vs. Base `pi-H3`)*
+## Live Video Demos *(Playable Inline with Audio)*
+
+### 56-Second Continuous Zero-VAE-Encode Extend (`768×1344`, 24 fps + Stereo Audio)
+One unbroken **56.2-second** multi-segment Extend chain rendered at **`768×1344`** using [`07_DWD_UltraFrame_VideoExtend_ZeroVAEEncode.json`](example_workflows/07_DWD_UltraFrame_VideoExtend_ZeroVAEEncode.json) with zero 5B Video VAE re-encoding ([full 15.6 MiB file](assets/DWD_UltraFrame_Extend_56s_Demo.mp4)):
+
+https://github.com/user-attachments/assets/32444697-1079-4d1c-accd-0513f2ec84b7
+
+### Side-by-Side `DWD UltraFrame` vs. Base `pi-H3` *(Real Timing + `3×` Zoom)*
+
+**15s Forest Continuous (`1088×1920 × 362f` — Zero Speckle vs. Base Speckle Swarm)**
+
+https://github.com/user-attachments/assets/6f51747d-7f60-4d96-bc39-5e1039905882
+
+**5s 5-Ref Cyber Heist `R2V` (`1440×2560` — Ref2VA Multi-Ref Distillation)**
+
+https://github.com/user-attachments/assets/3c15d020-3886-4b52-9f58-a67ec2169759
+
+<details>
+<summary><b>Watch 4 More Side-by-Side Videos (Noir Dialogue, Shrine I2V, F2L, MAPPA Sakuga)</b></summary>
+
+**8s Neo-Noir Dialogue (`1440×2560 × 192f` — Clean 35mm Skin & Droplets)**
+
+https://github.com/user-attachments/assets/7abe028c-d87b-4c1b-adc7-0c6f0c69e9b4
+
+**8s Shrine Maiden `I2V` (`1440×2560` — Locked Identity vs. Face Meltdown)**
+
+https://github.com/user-attachments/assets/6b360f83-9f60-4eae-a428-b3c9659541a5
+
+**5s Autumn→Winter `F2L` (`1440×2560` — Clean Twigs vs. Screen-Door Mesh)**
+
+https://github.com/user-attachments/assets/ac9cc2fe-dcf4-4c3e-b663-b566a7287f4e
+
+**5s MAPPA Sakuga Duel (`1440×2560` — Clean Cel Linework, `0.0 ppm`)**
+
+https://github.com/user-attachments/assets/a4336c2a-08bb-4782-a31b-87dac94a65e2
+
+</details>
+
+<details>
+<summary><b>View Static 1:1 Native-Pixel Macro Zoom Crops</b></summary>
 
 | 15s Forest (`1088×1920`) — Zero Speckle | 8s Noir Dialogue (`1440×2560`) — Clean Skin |
 | :---: | :---: |
@@ -75,7 +114,7 @@ python download_models.py --comfy ../.. --all --rtx3090  # 24 GB GPUs (NVFP4 AWQ
 | :---: | :---: |
 | ![Sakuga 1:1 Zoom](assets/ZoomBoard_C1_T2V_Sakuga_5s_1to1.png) | ![Cyber5 R2V 1:1 Zoom](assets/ZoomBoard_C5_R2V5_CyberHeist_5s_1to1.png) |
 
-*(Full-motion side-by-side comparison videos on [Hugging Face](https://huggingface.co/Relic-Studios/DWD-UltraFrame).)*
+</details>
 
 ---
 
@@ -121,13 +160,7 @@ Measured by [@yanbangqing-beep](https://github.com/yanbangqing-beep/h3-3090-benc
 ## Key Features & Controls
 
 - **One Control Node (`DWDUltraFrameConfig`)**: Switch between **`2+1 Fast`** (3 steps), **`3+1 Cinema`** (4 steps), and **`1+1 Draft`** (2 steps), pick any 2K / 1080p / RTX 3090 / Custom mod-32 resolution, and auto-snap frame counts to H3's `17k + 5` grid (`73`, `124`, `192`, `243`, `362`).
-- **Zero-VAE-Encode Video & Audio Extend (`07_Extend`)**: `DWDUltraFrameExtendSplice`, `SaveLatent`, `LoadLatent`, and `JoinExtension` carry Stage-1 `denoised_output` with exact `17`-frame (`5`-token) causal VAE block alignment — no re-encoding, no seam color shift, plus optional loop closure.
-
-#### 56-Second Continuous Zero-VAE-Encode Extend Demo (`768×1344`, 24 fps + Synchronized Audio)
-[![56s Continuous Extend Demo (768x1344) — Click to Watch Video with Audio](assets/DWD_UltraFrame_Extend_56s_Strip.jpg)](https://huggingface.co/Relic-Studios/DWD-UltraFrame/resolve/main/assets/DWD_UltraFrame_Extend_56s_Demo.mp4)
-
-*One unbroken **56.2-second** multi-segment Extend chain rendered at **`768×1344` (24 fps, stereo audio)** using `07_DWD_UltraFrame_VideoExtend_ZeroVAEEncode.json` — click the strip above to stream on Hugging Face or view [`assets/DWD_UltraFrame_Extend_56s_Demo.mp4`](assets/DWD_UltraFrame_Extend_56s_Demo.mp4).*
-
+- **Zero-VAE-Encode Video & Audio Extend (`07_Extend`)**: `DWDUltraFrameExtendSplice`, `SaveLatent`, `LoadLatent`, and `JoinExtension` carry Stage-1 `denoised_output` with exact `17`-frame (`5`-token) causal VAE block alignment — no re-encoding, no seam color shift, plus optional loop closure (see the **56s `768×1344` Extend Demo** above).
 - **Zero-Plastic Photorealism (`06_Photoreal`)**: Use `attention_preset = Realism Dense10` in `DWDUltraFrameLoader` and/or drop [`[MMH3] Realism Slider V1`](https://civitai.com/models/3014078/mmh3-realism-slider) (`strength = 1.2–1.5`, zero speed overhead) after the loader to eliminate waxy skin glare while keeping pores crisp.
 
 ![Photorealism Dense10 + MMH3 Realism Slider Comparison](assets/Realism_Dense10_Slider_Comparison.jpg)
