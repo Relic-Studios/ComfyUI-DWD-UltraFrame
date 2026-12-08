@@ -393,6 +393,7 @@ def sol_h3_forward_autograd(refiner, h_full: torch.Tensor, token_grid_size: tupl
                 )
                 qq, kk, vv = qkv.view(1, r1 - r0, heads, 3 * dh).chunk(3, -1)
                 qq, kk = attn.rms_rope(qq, kk, refiner.pos_embed(_ids[None, r0:r1].to(x_in.dtype)))
+                qq, kk, vv = qq.to(x_in.dtype), kk.to(x_in.dtype), vv.to(x_in.dtype)
                 slot_idx = torch.arange(s0, s1, device=dev)
                 q_ring = q_ring.index_copy(0, slot_idx, qq[0])
                 k_ring = k_ring.index_copy(0, slot_idx, kk[0])
@@ -417,7 +418,7 @@ def sol_h3_forward_autograd(refiner, h_full: torch.Tensor, token_grid_size: tupl
                 for c in _bat[b]:
                     c0, c1 = rows[c]
                     cs = (c % R) * slot_rows
-                    out_blocks[c] = _blk.post_attention(attn_ring[cs:cs + (c1 - c0)], x_in[c0:c1])
+                    out_blocks[c] = _blk.post_attention(attn_ring[cs:cs + (c1 - c0)], x_in[c0:c1]).to(x_in.dtype)
             return torch.cat([out_blocks[c] for c in range(len(rows))], dim=0)
 
         if torch.is_grad_enabled() and x.requires_grad:

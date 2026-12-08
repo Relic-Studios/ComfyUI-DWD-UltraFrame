@@ -38,11 +38,28 @@ bname = os.environ.get("DWD_BUCKET", "gs://stream-dwd-train-614181553640").repla
 storage.Client().bucket(bname).blob("stage/train_anyflow2_sol_dwd_head.py").download_to_filename("/workspace/anyflow2_dwd_run/train_anyflow2_sol_dwd_head.py")
 PYEOF
 
-# Download verified stock MiniMax H3 + DWD_Ultraframe (head warm-init) + NVIDIA AnyFlow 2.0 H3-Ref2VA-33B 4-step LoRA
-python3 "$WORK/ComfyUI/custom_nodes/ComfyUI-DWD-UltraFrame/download_models.py" \
-  --comfy "$WORK/ComfyUI" --all --rtx3090
+# Check if GCS already has the full Phase 1 cache (2 * NUM_CLIPS .pt files); if so, skip 42 GB DiT/CLIP/VAE downloads!
+NEED_FULL=$(python3 - << 'PYEOF'
+import os
+from google.cloud import storage
+bname = os.environ.get("DWD_BUCKET", "gs://stream-dwd-train-614181553640").replace("gs://", "").strip("/")
+out_tag = os.environ.get("DWD_OUT_TAG", "anyflow2_dwd_parity_v1")
+num_clips = int(os.environ.get("DWD_NUM_CLIPS", "12"))
+blobs = [b.name for b in storage.Client().bucket(bname).list_blobs(prefix=f"outputs/{out_tag}/cache/") if b.name.endswith(".pt")]
+print("0" if len(blobs) >= 2 * num_clips else "1")
+PYEOF
+)
 
-python3 - << 'PYEOF'
+if [ "$NEED_FULL" = "0" ]; then
+  echo "=== [FAST RESUME] All cached clips already present in GCS! Downloading ONLY DWD_Ultraframe.safetensors (680 MiB) ==="
+  python3 "$WORK/ComfyUI/custom_nodes/ComfyUI-DWD-UltraFrame/download_models.py" \
+    --comfy "$WORK/ComfyUI"
+else
+  # Download verified stock MiniMax H3 + DWD_Ultraframe (head warm-init) + NVIDIA AnyFlow 2.0 H3-Ref2VA-33B 4-step LoRA
+  python3 "$WORK/ComfyUI/custom_nodes/ComfyUI-DWD-UltraFrame/download_models.py" \
+    --comfy "$WORK/ComfyUI" --all --rtx3090
+
+  python3 - << 'PYEOF'
 import pathlib, shutil, time
 from huggingface_hub import hf_hub_download
 t0 = time.perf_counter()
@@ -52,6 +69,7 @@ dst.parent.mkdir(parents=True, exist_ok=True)
 shutil.copy2(cached, dst)
 print(f"Downloaded AnyFlow2-H3-Ref2VA-33B-4step.pt ({dst.stat().st_size/1024**3:.2f} GiB) in {time.perf_counter()-t0:.1f}s", flush=True)
 PYEOF
+fi
 
 python3 "$WORK/train_anyflow2_sol_dwd_head.py" \
   --comfy-dir "$WORK/ComfyUI" \
