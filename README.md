@@ -122,6 +122,12 @@ Measured by [@yanbangqing-beep](https://github.com/yanbangqing-beep/h3-3090-benc
 
 - **One Control Node (`DWDUltraFrameConfig`)**: Switch between **`2+1 Fast`** (3 steps), **`3+1 Cinema`** (4 steps), and **`1+1 Draft`** (2 steps), pick any 2K / 1080p / RTX 3090 / Custom mod-32 resolution, and auto-snap frame counts to H3's `17k + 5` grid (`73`, `124`, `192`, `243`, `362`).
 - **Zero-VAE-Encode Video & Audio Extend (`07_Extend`)**: `DWDUltraFrameExtendSplice`, `SaveLatent`, `LoadLatent`, and `JoinExtension` carry Stage-1 `denoised_output` with exact `17`-frame (`5`-token) causal VAE block alignment — no re-encoding, no seam color shift, plus optional loop closure.
+
+#### 56-Second Continuous Zero-VAE-Encode Extend Demo (`768×1344`, 24 fps + Synchronized Audio)
+[![56s Continuous Extend Demo (768x1344) — Click to Watch Video with Audio](assets/DWD_UltraFrame_Extend_56s_Strip.jpg)](https://huggingface.co/Relic-Studios/DWD-UltraFrame/resolve/main/assets/DWD_UltraFrame_Extend_56s_Demo.mp4)
+
+*One unbroken **56.2-second** multi-segment Extend chain rendered at **`768×1344` (24 fps, stereo audio)** using `07_DWD_UltraFrame_VideoExtend_ZeroVAEEncode.json` — click the strip above to stream on Hugging Face or view [`assets/DWD_UltraFrame_Extend_56s_Demo.mp4`](assets/DWD_UltraFrame_Extend_56s_Demo.mp4).*
+
 - **Zero-Plastic Photorealism (`06_Photoreal`)**: Use `attention_preset = Realism Dense10` in `DWDUltraFrameLoader` and/or drop [`[MMH3] Realism Slider V1`](https://civitai.com/models/3014078/mmh3-realism-slider) (`strength = 1.2–1.5`, zero speed overhead) after the loader to eliminate waxy skin glare while keeping pores crisp.
 
 ![Photorealism Dense10 + MMH3 Realism Slider Comparison](assets/Realism_Dense10_Slider_Comparison.jpg)
