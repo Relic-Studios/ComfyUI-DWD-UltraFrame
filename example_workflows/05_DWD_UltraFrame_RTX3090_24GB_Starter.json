@@ -21,9 +21,9 @@
       "properties": {
         "Node name for S&R": "MarkdownNote"
       },
-      "title": "DWD UltraFrame v1.1 \u2014 RTX 3090 / 24GB Starter (T2V 1080p 2+1)",
+      "title": "DWD UltraFrame v1.1 — RTX 3090 / 24GB Starter (T2V 1080p 2+1)",
       "widgets_values": [
-        "## DWD UltraFrame v1.1 \u2014 1-Click Standalone Zero-VAE Setup (Ref2VA-Distilled)\n\n**100% Standalone on ComfyUI v0.46+ \u2014 NO `ComfyUI-piFlow` required!**\n1. **Dragged this workflow into ComfyUI?** Click **Install Missing Custom Nodes** (installs `comfyui-dwd-ultraframe` from Comfy Registry in 1 click!), then restart ComfyUI.\n2. **Download Missing Models:** Click **Download** on the ComfyUI Missing Models dialog (every required file below has verified 1-click download URLs, and `DWDUltraFrameLoader` also auto-downloads `DWD_Ultraframe.safetensors` if missing).\n3. **Choose `2+1 Fast` (3 steps) or `3+1 Cinema` (4 steps)** + **Resolution Preset** (2K, 1080p, **RTX 3090 / 24GB**, or **Custom** Low-Res/High-Res) + **Frames** in **DWD UltraFrame Setup**, then press **Run**!\n\n### Required Models (1-Click Missing-Model Download Enabled)\n- **`loras/DWD_Ultraframe.safetensors`** (`2.55 GiB`) \u2014 [Relic-Studios/DWD-UltraFrame](https://huggingface.co/Relic-Studios/DWD-UltraFrame)\n- **`diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors`** (`19.5 GiB`, official stock INT8) \u2014 [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3)\n- **`text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors`** (`14.6 GiB` \u2014 pre-selected for **RTX 3090 / 4090 24 GB**!) \u2014 [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3)\n- **`vae/minimax_h3_video_vae_fp16.safetensors`** (encodes refs/keyframes only \u2014 zero 5B decode!) & **`vae/minimax_h3_audio_vae_fp32.safetensors`**\n- **`latent_upscale_models/h3_upscaler_lms_v0.1.safetensors`** (`659 MiB`) \u2014 [Alissonerdx/Minimax-H3-ComfyUI](https://huggingface.co/Alissonerdx/Minimax-H3-ComfyUI)\n"
+        "## DWD UltraFrame v1.2.2 — 1-Click Standalone Zero-VAE Setup (Ref2VA-Distilled)\n\n**100% Standalone on ComfyUI v0.46+ — NO `ComfyUI-piFlow` required!**\n1. **Dragged this workflow into ComfyUI?** Click **Install Missing Custom Nodes** (installs `comfyui-dwd-ultraframe` from Comfy Registry in 1 click!), then restart ComfyUI.\n2. **Download Missing Models:** Click **Download** on the ComfyUI Missing Models dialog (every required file below has verified 1-click download URLs, and `DWDUltraFrameLoader` also auto-downloads `DWD_Ultraframe.safetensors` if missing).\n3. **Choose `2+1 Fast` (3 steps) or `3+1 Cinema` (4 steps)** + **Resolution Preset** (2K, 1080p, **RTX 3090 / 24GB**, or **Custom** Low-Res/High-Res) + **Frames** in **DWD UltraFrame Setup**, then press **Run**!\n\n### Required Models (1-Click Missing-Model Download Enabled)\n- **`loras/DWD_Ultraframe.safetensors`** (`2.55 GiB`) — [Relic-Studios/DWD-UltraFrame](https://huggingface.co/Relic-Studios/DWD-UltraFrame)\n- **`diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors`** (`19.5 GiB`, official stock INT8) — [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3)\n- **`text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors`** (`14.6 GiB` — pre-selected for **RTX 3090 / 4090 24 GB**!) — [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3)\n- **`vae/minimax_h3_audio_vae_fp32.safetensors`** (`577 MiB` — **ZERO 5B Video VAE required for T2V!** Saves 4.85 GiB download & peak VRAM)\n- **`latent_upscale_models/h3_upscaler_lms_v0.1.safetensors`** (`659 MiB`) — [Alissonerdx/Minimax-H3-ComfyUI](https://huggingface.co/Alissonerdx/Minimax-H3-ComfyUI)\n"
       ]
     },
     {
@@ -220,7 +220,7 @@
         1.0,
         0.0,
         true,
-        "Fast Sparse (dense 0,1 | tau 1.0 \u2014 Fastest)"
+        "Fast Sparse (dense 0,1 | tau 1.0 — Fastest)"
       ],
       "color": "#233",
       "bgcolor": "#355"
@@ -291,57 +291,6 @@
         "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
         "minimax",
         "default"
-      ]
-    },
-    {
-      "id": 5,
-      "type": "VAELoader",
-      "pos": [
-        20,
-        770
-      ],
-      "size": [
-        360,
-        58
-      ],
-      "flags": {},
-      "order": 4,
-      "mode": 0,
-      "inputs": [
-        {
-          "name": "vae_name",
-          "type": "COMBO",
-          "link": null,
-          "widget": {
-            "name": "vae_name"
-          }
-        }
-      ],
-      "outputs": [
-        {
-          "name": "VAE",
-          "type": "VAE",
-          "links": [
-            4,
-            11
-          ]
-        }
-      ],
-      "properties": {
-        "Node name for S&R": "VAELoader",
-        "cnr_id": "comfy-core",
-        "ver": "0.4.6",
-        "models": [
-          {
-            "name": "minimax_h3_video_vae_fp16.safetensors",
-            "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_fp16.safetensors",
-            "directory": "vae"
-          }
-        ]
-      },
-      "title": "Video VAE (Refs/Keyframes Encode Only)",
-      "widgets_values": [
-        "minimax_h3_video_vae_fp16.safetensors"
       ]
     },
     {
@@ -593,7 +542,7 @@
       },
       "title": "DWD UltraFrame Setup (2+1 / 3+1 + Resolution)",
       "widgets_values": [
-        "2+1 Fast (3 steps \u2014 Recommended)",
+        "2+1 Fast (3 steps — Recommended)",
         "RTX 3090 / 24GB Landscape 1080p (1920x1088 <- 1024x576)",
         1024,
         576,
@@ -709,7 +658,7 @@
         {
           "name": "vae",
           "type": "VAE",
-          "link": 4
+          "link": null
         },
         {
           "name": "audio_vae",
@@ -810,7 +759,7 @@
         {
           "name": "vae",
           "type": "VAE",
-          "link": 11
+          "link": null
         },
         {
           "name": "audio_vae",
@@ -1548,14 +1497,6 @@
       "CLIP"
     ],
     [
-      4,
-      5,
-      0,
-      10,
-      1,
-      "VAE"
-    ],
-    [
       5,
       6,
       0,
@@ -1602,14 +1543,6 @@
       11,
       0,
       "CLIP"
-    ],
-    [
-      11,
-      5,
-      0,
-      11,
-      1,
-      "VAE"
     ],
     [
       12,
