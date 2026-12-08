@@ -5,7 +5,7 @@ export PYTHONUNBUFFERED=1
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 
 BUCKET="${DWD_BUCKET:-gs://stream-dwd-train-614181553640}"
-OUT_TAG="${DWD_OUT_TAG:-anyflow2_dwd_parity_v1}"
+OUT_TAG="${DWD_OUT_TAG:-anyflow2_dwd_parity_bf16}"
 BACKBONE="${DWD_BACKBONE:-AnyFlow2_H3_Ref2VA_4step}"
 STAGE_MODE="${DWD_STAGE_MODE:-TwoStage_3plus1}"
 STEPS="${DWD_STEPS:-600}"

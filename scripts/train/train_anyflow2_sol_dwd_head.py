@@ -678,7 +678,8 @@ def main() -> None:
                 _, latent_t, latent_h, latent_w, _ = layout.signature
                 va, vb, _ = next(s for s in layout.segments if s[2] == "video")
                 row = next(r for a, b, r in mod_segments if (a, b) == (va, vb)) // 3
-                captured["h_raw"] = h[va:vb].detach().to(torch.float16).cpu()
+                captured["h_raw"] = h[va:vb].detach().to(torch.bfloat16).cpu()
+                assert torch.isfinite(captured["h_raw"]).all(), "Non-finite h_raw captured from DiT!"
                 captured["t_emb_row"] = t_emb[row].detach().float().cpu()
                 captured["grid"] = (int(latent_t), int(latent_h // 2), int(latent_w // 2))
             return h
@@ -969,7 +970,10 @@ def main() -> None:
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=args.steps, eta_min=args.lr * 0.1)
 
     def _fwd(hr, te, grid):
-        return sol_h3_forward_autograd(head, norm_out(hr, te)[None], grid)
+        assert torch.isfinite(hr).all(), "Non-finite h_raw in training cache!"
+        with torch.amp.autocast("cuda", enabled=False):
+            h_norm = norm_out(hr.float(), te.float())[None]
+        return sol_h3_forward_autograd(head, h_norm.to(torch.bfloat16), grid)
 
     @torch.no_grad()
     def _eval(step_label: int) -> dict:
