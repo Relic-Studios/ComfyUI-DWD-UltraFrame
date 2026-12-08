@@ -685,130 +685,247 @@ def main() -> None:
         m.add_object_patch("diffusion_model._run_blocks", _hook)
         return m
 
-    def _capture_clip(model, clip, vae_vid, upscaler, prompt_text, seed, prev_stage1=None):
+    def _clone_latent_dict(lat_tmpl: dict) -> dict:
+        out = dict(lat_tmpl)
+        s = lat_tmpl["samples"]
+        if getattr(s, "is_nested", False):
+            from comfy.nested_tensor import NestedTensor
+            out["samples"] = NestedTensor(tuple(t.clone() for t in s.unbind()))
+        else:
+            out["samples"] = s.clone()
+        return out
+
+    def _run_dit_only(model, upscaler, cond_lo, lat_lo_tmpl, cond_hi, seed, prev_stage1=None):
         sig1, sig2 = _get_sigmas()
         sampler = KSamplerSelect.execute("euler")[0]
-        if sig2 is None:
-            cond, lat = MiniMaxH3ReferenceToVideo.execute(
-                clip=clip, prompt=prompt_text, width=args.width, height=args.height, length=args.frames, ref_image_size="match"
-            )
-            if prev_stage1 is not None:
-                lat, _, _ = splice_stage1_continuation(target_latent=lat, previous_stage1_latent=prev_stage1, overlap_frames=17)
-            captured = {}
-            m_cap = _install_raw_hidden_capture(model, captured)
-            out_lat, out_denoised = SamplerCustomAdvanced.execute(
-                RandomNoise.execute(seed)[0], BasicGuider.execute(m_cap, cond)[0], sampler, sig1, lat
-            )
-            stage1_for_extend = out_denoised
-            final_samples = out_lat["samples"]
-        else:
-            cond_lo, lat_lo = MiniMaxH3ReferenceToVideo.execute(
-                clip=clip, prompt=prompt_text, width=args.low_width, height=args.low_height, length=args.frames, ref_image_size="match"
-            )
-            cond_hi, _ = MiniMaxH3ReferenceToVideo.execute(
-                clip=clip, prompt=prompt_text, width=args.width, height=args.height, length=args.frames, ref_image_size="match"
-            )
-            if prev_stage1 is not None:
-                lat_lo, _, _ = splice_stage1_continuation(target_latent=lat_lo, previous_stage1_latent=prev_stage1, overlap_frames=17)
-            _, s1_denoised = SamplerCustomAdvanced.execute(
-                RandomNoise.execute(seed)[0], BasicGuider.execute(model, cond_lo)[0], sampler, sig1, lat_lo
-            )
-            stage1_for_extend = s1_denoised
-            lat_hi = MiniMaxH3LatentUpscaleWithModel.execute(
-                model=upscaler, samples=s1_denoised, width=args.width, height=args.height
-            )[0]
-            captured = {}
-            m_cap = _install_raw_hidden_capture(model, captured)
-            s2_out, _ = SamplerCustomAdvanced.execute(
-                RandomNoise.execute(seed + 1)[0], BasicGuider.execute(m_cap, cond_hi)[0], sampler, sig2, lat_hi
-            )
-            final_samples = s2_out["samples"]
+        lat_lo = _clone_latent_dict(lat_lo_tmpl)
+        with torch.inference_mode():
+            if sig2 is None:
+                if prev_stage1 is not None:
+                    lat_lo, _, _ = splice_stage1_continuation(
+                        target_latent=lat_lo, previous_stage1_latent=prev_stage1, overlap_frames=17
+                    )
+                captured = {}
+                m_cap = _install_raw_hidden_capture(model, captured)
+                out_lat, out_denoised = SamplerCustomAdvanced.execute(
+                    RandomNoise.execute(seed)[0], BasicGuider.execute(m_cap, cond_lo)[0], sampler, sig1, lat_lo
+                )
+                stage1_for_extend = out_denoised
+                final_samples = out_lat["samples"]
+            else:
+                if prev_stage1 is not None:
+                    lat_lo, _, _ = splice_stage1_continuation(
+                        target_latent=lat_lo, previous_stage1_latent=prev_stage1, overlap_frames=17
+                    )
+                _, s1_denoised = SamplerCustomAdvanced.execute(
+                    RandomNoise.execute(seed)[0], BasicGuider.execute(model, cond_lo)[0], sampler, sig1, lat_lo
+                )
+                stage1_for_extend = s1_denoised
+                lat_hi = MiniMaxH3LatentUpscaleWithModel.execute(
+                    model=upscaler, samples=s1_denoised, width=args.width, height=args.height
+                )[0]
+                captured = {}
+                m_cap = _install_raw_hidden_capture(model, captured)
+                s2_out, _ = SamplerCustomAdvanced.execute(
+                    RandomNoise.execute(seed + 1)[0], BasicGuider.execute(m_cap, cond_hi)[0], sampler, sig2, lat_hi
+                )
+                final_samples = s2_out["samples"]
 
         assert "h_raw" in captured, "Failed to capture final-step hidden states!"
         vid_lat = final_samples.unbind()[0] if getattr(final_samples, "is_nested", False) else final_samples
-        with torch.no_grad():
-            y_5b = vae_vid.decode(vid_lat)
-        if y_5b.ndim == 5:
-            y_5b = y_5b.reshape(-1, y_5b.shape[-3], y_5b.shape[-2], y_5b.shape[-1])
-        y_5b_u8 = y_5b.detach().float().clamp(0.0, 1.0).permute(0, 3, 1, 2).mul(255.0).round().to(torch.uint8).cpu()
         return {
             "h_raw": captured["h_raw"],
             "t_emb_row": captured["t_emb_row"],
             "grid": captured["grid"],
-            "y_5b_u8": y_5b_u8,
+            "vid_lat": vid_lat.detach().cpu(),
             "stage1_for_extend": stage1_for_extend,
         }
 
-    # --- PHASE 1: Build paired (h_raw, t_emb_row, 5B Video VAE GT) + 17f Extend cache ---
+    # --- PHASE 1: 3-Pass Zero-Swap Caching (1A: Qwen3VL -> 1B: AnyFlow2 DiT + Upscaler -> 1C: 5B Video VAE) ---
     _download_gcs_cache(args.gcs_bucket, args.gcs_prefix, cache_dir)
     selected = TRAINING_PROMPTS[:args.num_clips]
-    print(f"=== PHASE 1: Caching {len(selected)} base clips (extend_pairs={args.extend_pairs}) on {args.backbone} ({args.stage_mode}) ===", flush=True)
-    base_model = comfy_nodes.UNETLoader().load_unet("minimax_h3_ref2va_pruned_int8_convrot.safetensors", "default")[0]
-    if args.backbone == "AnyFlow2_H3_Ref2VA_4step":
-        model = AnyFlow2LoraLoader().load(base_model, "AnyFlow2-H3-Ref2VA-33B-4step.pt", 1.0)[0]
-        model = MiniMaxH3SigmaShift.execute(model=model, shift_video=12.0, shift_audio=3.0)[0]
-    else:
-        model = DWDUltraFrameLoader().load(
-            model=base_model,
-            adapter_name="DWD_Ultraframe.safetensors",
-            adapter_strength=1.0,
-            shift_video=12.0,
-            shift_audio=6.0,
-            enable_sparse_attention=True,
-            dense_blocks="0, 1",
-            sparse_tau=1.0,
-            sparse_start_percent=0.0,
-            auto_download_if_missing=True,
-            attention_preset="Fast Sparse (dense 0,1 | tau 1.0 — Fastest)",
-        )[0]
-
-    clip = comfy_nodes.CLIPLoader().load_clip("qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors", "minimax", "default")[0]
-    vae_vid = comfy_nodes.VAELoader().load_vae("minimax_h3_video_vae_fp16.safetensors")[0]
-    upscaler = LatentUpscaleModelLoader.execute("h3_upscaler_lms_v0.1.safetensors")[0] if args.stage_mode == "TwoStage_3plus1" else None
-    final_norm_eps = float(getattr(model.model.diffusion_model.final_layer.norm, "eps", 1e-5))
-
+    needed = []
     for idx, (slug, prompt_text) in enumerate(selected):
         base_path = cache_dir / f"{idx:02d}_{slug}_base.pt"
         ext_path = cache_dir / f"{idx:02d}_{slug}_extend17f.pt"
         if base_path.exists() and (not args.extend_pairs or ext_path.exists()):
             print(f"[CACHE SKIP] {slug}", flush=True)
-            continue
-        t0 = time.time()
-        seg1 = _capture_clip(model, clip, vae_vid, upscaler, prompt_text, seed=2000 + idx * 10)
-        torch.save({
-            "h_raw": seg1["h_raw"],
-            "t_emb_row": seg1["t_emb_row"],
-            "grid": seg1["grid"],
-            "y_5b_u8": seg1["y_5b_u8"],
-            "is_extend": False,
-            "slug": slug,
-        }, base_path)
-        _upload_gcs(args.gcs_bucket, args.gcs_prefix, base_path, rel_name=f"cache/{base_path.name}")
-        print(f"[CACHE {idx+1}/{len(selected)}] {base_path.name} ({time.time()-t0:.1f}s)", flush=True)
+        else:
+            needed.append((idx, slug, prompt_text, base_path, ext_path))
 
-        if args.extend_pairs:
-            t1 = time.time()
-            trim_prev = 5 if (seg1["y_5b_u8"].shape[0] % 17 == 5) else 0
-            end_idx = seg1["y_5b_u8"].shape[0] - trim_prev
-            anchor_17f_u8 = seg1["y_5b_u8"][end_idx - 17:end_idx].clone()
-            seg2 = _capture_clip(model, clip, vae_vid, upscaler, prompt_text, seed=5000 + idx * 10, prev_stage1=seg1["stage1_for_extend"])
-            torch.save({
-                "h_raw": seg2["h_raw"],
-                "t_emb_row": seg2["t_emb_row"],
-                "grid": seg2["grid"],
-                "y_5b_u8": seg2["y_5b_u8"],
-                "anchor_17f_u8": anchor_17f_u8,
-                "is_extend": True,
-                "overlap_frames": 17,
-                "slug": f"{slug}_extend17f",
-            }, ext_path)
-            _upload_gcs(args.gcs_bucket, args.gcs_prefix, ext_path, rel_name=f"cache/{ext_path.name}")
-            print(f"[CACHE {idx+1}/{len(selected)}] {ext_path.name} (17f extend, {time.time()-t1:.1f}s)", flush=True)
+    final_norm_eps = 1e-5
+    if needed:
+        print(
+            f"=== PHASE 1A: Encoding {len(needed)} prompts with Qwen3VL (zero-swap pass) ===",
+            flush=True,
+        )
+        clip = comfy_nodes.CLIPLoader().load_clip(
+            "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors", "minimax", "default"
+        )[0]
+        encoded = {}
+        with torch.inference_mode():
+            for idx, slug, prompt_text, _, _ in needed:
+                t0 = time.time()
+                if args.stage_mode == "SingleStage_4step":
+                    cond_lo, lat_lo = MiniMaxH3ReferenceToVideo.execute(
+                        clip=clip, prompt=prompt_text, width=args.width, height=args.height,
+                        length=args.frames, ref_image_size="match"
+                    )
+                    cond_hi = cond_lo
+                else:
+                    cond_lo, lat_lo = MiniMaxH3ReferenceToVideo.execute(
+                        clip=clip, prompt=prompt_text, width=args.low_width, height=args.low_height,
+                        length=args.frames, ref_image_size="match"
+                    )
+                    cond_hi, _ = MiniMaxH3ReferenceToVideo.execute(
+                        clip=clip, prompt=prompt_text, width=args.width, height=args.height,
+                        length=args.frames, ref_image_size="match"
+                    )
+                encoded[idx] = (cond_lo, lat_lo, cond_hi)
+                print(f"[ENCODE {idx+1}/{len(selected)}] {slug} ({time.time()-t0:.1f}s)", flush=True)
+        del clip
+        mm.unload_all_models()
+        gc.collect()
+        torch.cuda.empty_cache()
 
-    del base_model, model, clip, vae_vid, upscaler
-    mm.unload_all_models()
-    gc.collect()
-    torch.cuda.empty_cache()
+        print(
+            f"=== PHASE 1B: Sampling {len(needed)} scenes (extend_pairs={args.extend_pairs}) on {args.backbone} ({args.stage_mode}) ===",
+            flush=True,
+        )
+        base_model = comfy_nodes.UNETLoader().load_unet(
+            "minimax_h3_ref2va_pruned_int8_convrot.safetensors", "default"
+        )[0]
+        if args.backbone == "AnyFlow2_H3_Ref2VA_4step":
+            model = AnyFlow2LoraLoader().load(base_model, "AnyFlow2-H3-Ref2VA-33B-4step.pt", 1.0)[0]
+            model = MiniMaxH3SigmaShift.execute(model=model, shift_video=12.0, shift_audio=3.0)[0]
+        else:
+            model = DWDUltraFrameLoader().load(
+                model=base_model,
+                adapter_name="DWD_Ultraframe.safetensors",
+                adapter_strength=1.0,
+                shift_video=12.0,
+                shift_audio=6.0,
+                enable_sparse_attention=True,
+                dense_blocks="0, 1",
+                sparse_tau=1.0,
+                sparse_start_percent=0.0,
+                auto_download_if_missing=True,
+                attention_preset="Fast Sparse (dense 0,1 | tau 1.0 — Fastest)",
+            )[0]
+        final_norm_eps = float(getattr(model.model.diffusion_model.final_layer.norm, "eps", 1e-5))
+        upscaler = (
+            LatentUpscaleModelLoader.execute("h3_upscaler_lms_v0.1.safetensors")[0]
+            if args.stage_mode == "TwoStage_3plus1"
+            else None
+        )
+
+        raw_records = []
+        for idx, slug, _, base_path, ext_path in needed:
+            cond_lo, lat_lo, cond_hi = encoded[idx]
+            t0 = time.time()
+            seg1 = _run_dit_only(model, upscaler, cond_lo, lat_lo, cond_hi, seed=2000 + idx * 10)
+            raw_base = cache_dir / f".raw_{base_path.name}"
+            torch.save(
+                {
+                    "h_raw": seg1["h_raw"],
+                    "t_emb_row": seg1["t_emb_row"],
+                    "grid": seg1["grid"],
+                    "vid_lat": seg1["vid_lat"],
+                    "is_extend": False,
+                    "slug": slug,
+                },
+                raw_base,
+            )
+            print(f"[SAMPLE {idx+1}/{len(selected)}] {base_path.name} ({time.time()-t0:.1f}s)", flush=True)
+
+            raw_ext = None
+            if args.extend_pairs:
+                t1 = time.time()
+                seg2 = _run_dit_only(
+                    model, upscaler, cond_lo, lat_lo, cond_hi,
+                    seed=5000 + idx * 10, prev_stage1=seg1["stage1_for_extend"]
+                )
+                raw_ext = cache_dir / f".raw_{ext_path.name}"
+                torch.save(
+                    {
+                        "h_raw": seg2["h_raw"],
+                        "t_emb_row": seg2["t_emb_row"],
+                        "grid": seg2["grid"],
+                        "vid_lat": seg2["vid_lat"],
+                        "is_extend": True,
+                        "overlap_frames": 17,
+                        "slug": f"{slug}_extend17f",
+                    },
+                    raw_ext,
+                )
+                print(f"[SAMPLE {idx+1}/{len(selected)}] {ext_path.name} (17f extend, {time.time()-t1:.1f}s)", flush=True)
+            raw_records.append((idx, slug, base_path, ext_path, raw_base, raw_ext))
+            del seg1
+            if args.extend_pairs:
+                del seg2
+            torch.cuda.empty_cache()
+
+        del encoded, base_model, model, upscaler
+        mm.unload_all_models()
+        gc.collect()
+        torch.cuda.empty_cache()
+
+        print(f"=== PHASE 1C: Decoding {len(raw_records)} scenes with 5B Video VAE (zero-swap pass) ===", flush=True)
+        vae_vid = comfy_nodes.VAELoader().load_vae("minimax_h3_video_vae_fp16.safetensors")[0]
+        with torch.inference_mode():
+            for idx, slug, base_path, ext_path, raw_base, raw_ext in raw_records:
+                t0 = time.time()
+                rb = torch.load(raw_base, map_location="cpu", weights_only=True)
+                y_5b = vae_vid.decode(rb["vid_lat"])
+                if y_5b.ndim == 5:
+                    y_5b = y_5b.reshape(-1, y_5b.shape[-3], y_5b.shape[-2], y_5b.shape[-1])
+                y_5b_u8 = y_5b.detach().float().clamp(0.0, 1.0).permute(0, 3, 1, 2).mul(255.0).round().to(torch.uint8).cpu()
+                torch.save(
+                    {
+                        "h_raw": rb["h_raw"],
+                        "t_emb_row": rb["t_emb_row"],
+                        "grid": rb["grid"],
+                        "y_5b_u8": y_5b_u8,
+                        "is_extend": False,
+                        "slug": slug,
+                    },
+                    base_path,
+                )
+                raw_base.unlink(missing_ok=True)
+                _upload_gcs(args.gcs_bucket, args.gcs_prefix, base_path, rel_name=f"cache/{base_path.name}")
+                print(f"[CACHE {idx+1}/{len(selected)}] {base_path.name} ({time.time()-t0:.1f}s)", flush=True)
+
+                if raw_ext is not None:
+                    t1 = time.time()
+                    trim_prev = 5 if (y_5b_u8.shape[0] % 17 == 5) else 0
+                    end_idx = y_5b_u8.shape[0] - trim_prev
+                    anchor_17f_u8 = y_5b_u8[end_idx - 17:end_idx].clone()
+                    rext = torch.load(raw_ext, map_location="cpu", weights_only=True)
+                    y_ext = vae_vid.decode(rext["vid_lat"])
+                    if y_ext.ndim == 5:
+                        y_ext = y_ext.reshape(-1, y_ext.shape[-3], y_ext.shape[-2], y_ext.shape[-1])
+                    y_ext_u8 = y_ext.detach().float().clamp(0.0, 1.0).permute(0, 3, 1, 2).mul(255.0).round().to(torch.uint8).cpu()
+                    torch.save(
+                        {
+                            "h_raw": rext["h_raw"],
+                            "t_emb_row": rext["t_emb_row"],
+                            "grid": rext["grid"],
+                            "y_5b_u8": y_ext_u8,
+                            "anchor_17f_u8": anchor_17f_u8,
+                            "is_extend": True,
+                            "overlap_frames": 17,
+                            "slug": f"{slug}_extend17f",
+                        },
+                        ext_path,
+                    )
+                    raw_ext.unlink(missing_ok=True)
+                    _upload_gcs(args.gcs_bucket, args.gcs_prefix, ext_path, rel_name=f"cache/{ext_path.name}")
+                    print(f"[CACHE {idx+1}/{len(selected)}] {ext_path.name} (17f extend, {time.time()-t1:.1f}s)", flush=True)
+
+        del vae_vid
+        mm.unload_all_models()
+        gc.collect()
+        torch.cuda.empty_cache()
 
     # --- PHASE 2: Train Joint dwd_norm_out + SolH3DWDHead in FP32 ---
     device = torch.device("cuda")

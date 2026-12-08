@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+export PYTHONUNBUFFERED=1
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+
 BUCKET="${DWD_BUCKET:-gs://stream-dwd-train-614181553640}"
 OUT_TAG="${DWD_OUT_TAG:-anyflow2_dwd_parity_v1}"
 BACKBONE="${DWD_BACKBONE:-AnyFlow2_H3_Ref2VA_4step}"
