@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+BUCKET="${DWD_BUCKET:-gs://stream-dwd-train-614181553640}"
+OUT_TAG="${DWD_OUT_TAG:-anyflow2_dwd_parity_v1}"
+BACKBONE="${DWD_BACKBONE:-AnyFlow2_H3_Ref2VA_4step}"
+STAGE_MODE="${DWD_STAGE_MODE:-TwoStage_3plus1}"
+STEPS="${DWD_STEPS:-600}"
+NUM_CLIPS="${DWD_NUM_CLIPS:-12}"
+
+WORK="/workspace/anyflow2_dwd_run"
+mkdir -p "$WORK" "$WORK/outputs/$OUT_TAG"
+cd "$WORK"
+
+echo "=== [GCP Vertex A100 — AnyFlow 2.0 + SolH3DWDHead 5B-VAE Parity & Extend Trainer] ==="
+nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv
+apt-get update -qq && apt-get install -y -qq ffmpeg git libgl1 libglib2.0-0 >/dev/null 2>&1 || true
+
+pip install -q --upgrade pip
+pip install -q --upgrade torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu130
+pip install -q "comfy-kitchen>=0.2.41" comfy-aimdo safetensors huggingface_hub "transformers>=4.57.0" \
+  accelerate einops kornia spandrel pillow tqdm pyyaml aiohttp yarl sentencepiece protobuf scipy \
+  google-cloud-storage av psutil torchsde alembic sqlalchemy pydantic-settings matplotlib \
+  comfyui-frontend-package comfyui-workflow-templates comfyui-embedded-docs blake3
+
+git clone --depth 1 https://github.com/comfyanonymous/ComfyUI.git "$WORK/ComfyUI"
+git clone --depth 1 https://github.com/Relic-Studios/ComfyUI-DWD-UltraFrame.git "$WORK/ComfyUI/custom_nodes/ComfyUI-DWD-UltraFrame"
+git clone --depth 1 -b anyflow2-comfyui --single-branch https://github.com/NVlabs/AnyFlow.git "$WORK/ComfyUI/custom_nodes/AnyFlow2"
+
+# Pull latest trainer script directly from GCS stage so overrides always take effect cleanly
+python3 - << 'PYEOF'
+import os
+from google.cloud import storage
+bname = os.environ.get("DWD_BUCKET", "gs://stream-dwd-train-614181553640").replace("gs://", "").strip("/")
+storage.Client().bucket(bname).blob("stage/train_anyflow2_sol_dwd_head.py").download_to_filename("/workspace/anyflow2_dwd_run/train_anyflow2_sol_dwd_head.py")
+PYEOF
+
+# Download verified stock MiniMax H3 + DWD_Ultraframe (head warm-init) + NVIDIA AnyFlow 2.0 H3-Ref2VA-33B 4-step LoRA
+python3 "$WORK/ComfyUI/custom_nodes/ComfyUI-DWD-UltraFrame/download_models.py" \
+  --comfy "$WORK/ComfyUI" --all --rtx3090
+
+python3 - << 'PYEOF'
+import pathlib, shutil, time
+from huggingface_hub import hf_hub_download
+t0 = time.perf_counter()
+cached = hf_hub_download("dc-ai/AnyFlow2-LoRA-Collections", "H3-Ref2VA-33B/AnyFlow2-H3-Ref2VA-33B-4step.pt")
+dst = pathlib.Path("/workspace/anyflow2_dwd_run/ComfyUI/models/loras/AnyFlow2-H3-Ref2VA-33B-4step.pt")
+dst.parent.mkdir(parents=True, exist_ok=True)
+shutil.copy2(cached, dst)
+print(f"Downloaded AnyFlow2-H3-Ref2VA-33B-4step.pt ({dst.stat().st_size/1024**3:.2f} GiB) in {time.perf_counter()-t0:.1f}s", flush=True)
+PYEOF
+
+python3 "$WORK/train_anyflow2_sol_dwd_head.py" \
+  --comfy-dir "$WORK/ComfyUI" \
+  --dwd-node-dir "$WORK/ComfyUI/custom_nodes/ComfyUI-DWD-UltraFrame" \
+  --af2-node-dir "$WORK/ComfyUI/custom_nodes/AnyFlow2" \
+  --out-dir "$WORK/outputs/$OUT_TAG" \
+  --backbone "$BACKBONE" \
+  --stage-mode "$STAGE_MODE" \
+  --num-clips "$NUM_CLIPS" \
+  --extend-pairs \
+  --steps "$STEPS" \
+  --lr 3e-5 \
+  --eval-every 50 \
+  --val-clips 2 \
+  --gcs-bucket "$BUCKET" \
+  --gcs-prefix "outputs/$OUT_TAG"
+
+echo "=== [GCP Vertex A100] ANYFLOW2 + DWD HEAD TRAINING COMPLETE ==="
