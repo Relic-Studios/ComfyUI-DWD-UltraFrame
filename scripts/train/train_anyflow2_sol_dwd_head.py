@@ -307,6 +307,26 @@ def _upload_gcs(bucket_name: str, gcs_prefix: str, local_path: pathlib.Path, rel
         print(f"[GCS WARN] Failed to upload {local_path}: {exc}", flush=True)
 
 
+def _download_gcs_cache(bucket_name: str, gcs_prefix: str, cache_dir: pathlib.Path) -> None:
+    if not bucket_name:
+        return
+    try:
+        from google.cloud import storage
+        bname = bucket_name.replace("gs://", "").strip("/")
+        prefix = f"{gcs_prefix.strip('/')}/cache/"
+        blobs = list(storage.Client().bucket(bname).list_blobs(prefix=prefix))
+        for b in blobs:
+            fname = pathlib.Path(b.name).name
+            if not fname.endswith(".pt"):
+                continue
+            dst = cache_dir / fname
+            if not dst.exists():
+                b.download_to_filename(str(dst))
+                print(f"[GCS CACHE RESTORED] {fname}", flush=True)
+    except Exception as exc:
+        print(f"[GCS CACHE NOTE] {exc}", flush=True)
+
+
 class TrainableDWDNormOut(nn.Module):
     """Out-of-place differentiable MiniMaxH3DWDNormOut (adapts cleanly to AnyFlow 2.0 or DWD hidden states)."""
 
@@ -369,7 +389,7 @@ def sol_h3_forward_autograd(refiner, h_full: torch.Tensor, token_grid_size: tupl
                 s1 = s0 + (r1 - r0)
                 qkv = comfy.ops.linear_input_act(
                     attn.to_qkv, x_in[r0:r1], "rms_norm",
-                    act_weight=_blk.norm1, act_eps=getattr(_blk, "norm_eps", 1e-6),
+                    act_weight=_blk.norm1,
                 )
                 qq, kk, vv = qkv.view(1, r1 - r0, heads, 3 * dh).chunk(3, -1)
                 qq, kk = attn.rms_rope(qq, kk, refiner.pos_embed(_ids[None, r0:r1].to(x_in.dtype)))
@@ -601,9 +621,11 @@ def main() -> None:
 
     sys.path.insert(0, str(args.comfy_dir))
     import comfy.model_management as mm
+    import comfy.ops
     import comfy.quant_ops
     import nodes as comfy_nodes
     from comfy_extras.nodes_custom_sampler import BasicGuider, KSamplerSelect, RandomNoise, SamplerCustomAdvanced
+    from comfy_extras.nodes_hunyuan import LatentUpscaleModelLoader
     from comfy_extras.nodes_minimax_h3 import MiniMaxH3LatentUpscaleWithModel, MiniMaxH3ReferenceToVideo, MiniMaxH3SigmaShift
 
     try:
@@ -616,11 +638,14 @@ def main() -> None:
     dwd_pkg = _load_pkg("dwd_ultraframe_pkg", args.dwd_node_dir)
     af2_pkg = _load_pkg("anyflow2_pkg", args.af2_node_dir)
 
+    from anyflow2_pkg.anyflow2 import patch as af2_patch
     from anyflow2_pkg.anyflow2.basis import anyflow2_sigmas
     from anyflow2_pkg.anyflow2.nodes import AnyFlow2LoraLoader
     from dwd_ultraframe_pkg.dwd_runtime.sol_h3 import SolH3DWDHead
-    from dwd_ultraframe_pkg.extend_nodes import DWDUltraFrameExtendSplice
-    from dwd_ultraframe_pkg.nodes import DWDUltraFrameLoader, _make_split_sigmas
+    from dwd_ultraframe_pkg.extend_nodes import splice_stage1_continuation
+    from dwd_ultraframe_pkg.nodes import DWDUltraFrameLoader, _compute_piflow_sigmas
+
+    af2_patch.install()
 
     def _get_sigmas():
         if args.backbone == "AnyFlow2_H3_Ref2VA_4step":
@@ -628,7 +653,12 @@ def main() -> None:
             if args.stage_mode == "SingleStage_4step":
                 return full, None
             return full[:4].clone(), full[3:].clone()
-        return _make_split_sigmas(steps=4, split_step=3, min_raw_t=0.0, max_raw_t=1.0, final_step_size_scale=0.50)
+        full = _compute_piflow_sigmas(
+            model=None, steps=4, min_raw_t=0.0, max_raw_t=1.0, final_step_size_scale=0.50, fallback_shift_video=12.0
+        )
+        if args.stage_mode == "SingleStage_4step":
+            return full, None
+        return full[:4].clone(), full[3:].clone()
 
     def _install_raw_hidden_capture(model, captured: dict):
         m = model.clone()
@@ -663,7 +693,7 @@ def main() -> None:
                 clip=clip, prompt=prompt_text, width=args.width, height=args.height, length=args.frames, ref_image_size="match"
             )
             if prev_stage1 is not None:
-                lat, _, _, _ = DWDUltraFrameExtendSplice().splice(prev_stage1_latent=prev_stage1, new_empty_latent=lat, overlap_frames=17)
+                lat, _, _ = splice_stage1_continuation(target_latent=lat, previous_stage1_latent=prev_stage1, overlap_frames=17)
             captured = {}
             m_cap = _install_raw_hidden_capture(model, captured)
             out_lat, out_denoised = SamplerCustomAdvanced.execute(
@@ -679,13 +709,13 @@ def main() -> None:
                 clip=clip, prompt=prompt_text, width=args.width, height=args.height, length=args.frames, ref_image_size="match"
             )
             if prev_stage1 is not None:
-                lat_lo, _, _, _ = DWDUltraFrameExtendSplice().splice(prev_stage1_latent=prev_stage1, new_empty_latent=lat_lo, overlap_frames=17)
+                lat_lo, _, _ = splice_stage1_continuation(target_latent=lat_lo, previous_stage1_latent=prev_stage1, overlap_frames=17)
             _, s1_denoised = SamplerCustomAdvanced.execute(
                 RandomNoise.execute(seed)[0], BasicGuider.execute(model, cond_lo)[0], sampler, sig1, lat_lo
             )
             stage1_for_extend = s1_denoised
             lat_hi = MiniMaxH3LatentUpscaleWithModel.execute(
-                samples=s1_denoised, upscale_model=upscaler, width=args.width, height=args.height
+                model=upscaler, samples=s1_denoised, width=args.width, height=args.height
             )[0]
             captured = {}
             m_cap = _install_raw_hidden_capture(model, captured)
@@ -698,6 +728,8 @@ def main() -> None:
         vid_lat = final_samples.unbind()[0] if getattr(final_samples, "is_nested", False) else final_samples
         with torch.no_grad():
             y_5b = vae_vid.decode(vid_lat)
+        if y_5b.ndim == 5:
+            y_5b = y_5b.reshape(-1, y_5b.shape[-3], y_5b.shape[-2], y_5b.shape[-1])
         y_5b_u8 = y_5b.detach().float().clamp(0.0, 1.0).permute(0, 3, 1, 2).mul(255.0).round().to(torch.uint8).cpu()
         return {
             "h_raw": captured["h_raw"],
@@ -708,6 +740,7 @@ def main() -> None:
         }
 
     # --- PHASE 1: Build paired (h_raw, t_emb_row, 5B Video VAE GT) + 17f Extend cache ---
+    _download_gcs_cache(args.gcs_bucket, args.gcs_prefix, cache_dir)
     selected = TRAINING_PROMPTS[:args.num_clips]
     print(f"=== PHASE 1: Caching {len(selected)} base clips (extend_pairs={args.extend_pairs}) on {args.backbone} ({args.stage_mode}) ===", flush=True)
     base_model = comfy_nodes.UNETLoader().load_unet("minimax_h3_ref2va_pruned_int8_convrot.safetensors", "default")[0]
@@ -731,7 +764,8 @@ def main() -> None:
 
     clip = comfy_nodes.CLIPLoader().load_clip("qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors", "minimax", "default")[0]
     vae_vid = comfy_nodes.VAELoader().load_vae("minimax_h3_video_vae_fp16.safetensors")[0]
-    upscaler = comfy_nodes.LatentUpscaleModelLoader().load_model("h3_upscaler_lms_v0.1.safetensors")[0] if args.stage_mode == "TwoStage_3plus1" else None
+    upscaler = LatentUpscaleModelLoader.execute("h3_upscaler_lms_v0.1.safetensors")[0] if args.stage_mode == "TwoStage_3plus1" else None
+    final_norm_eps = float(getattr(model.model.diffusion_model.final_layer.norm, "eps", 1e-5))
 
     for idx, (slug, prompt_text) in enumerate(selected):
         base_path = cache_dir / f"{idx:02d}_{slug}_base.pt"
@@ -749,6 +783,7 @@ def main() -> None:
             "is_extend": False,
             "slug": slug,
         }, base_path)
+        _upload_gcs(args.gcs_bucket, args.gcs_prefix, base_path, rel_name=f"cache/{base_path.name}")
         print(f"[CACHE {idx+1}/{len(selected)}] {base_path.name} ({time.time()-t0:.1f}s)", flush=True)
 
         if args.extend_pairs:
@@ -767,6 +802,7 @@ def main() -> None:
                 "overlap_frames": 17,
                 "slug": f"{slug}_extend17f",
             }, ext_path)
+            _upload_gcs(args.gcs_bucket, args.gcs_prefix, ext_path, rel_name=f"cache/{ext_path.name}")
             print(f"[CACHE {idx+1}/{len(selected)}] {ext_path.name} (17f extend, {time.time()-t1:.1f}s)", flush=True)
 
     del base_model, model, clip, vae_vid, upscaler
@@ -785,11 +821,20 @@ def main() -> None:
     raw_dwd = load_file(str(base_dwd_path))
     norm_sd = {k[len("dwd_norm_out."):]: v.float() for k, v in raw_dwd.items() if k.startswith("dwd_norm_out.")}
     head_sd = {k[len("dwd_pixel_refiner."):]: v.float() for k, v in raw_dwd.items() if k.startswith("dwd_pixel_refiner.")}
+    hidden_dim = int(norm_sd["linear.weight"].shape[0]) // 2
+    t_dim = int(norm_sd["linear.weight"].shape[1])
+    print(f"[HEAD INIT] hidden={hidden_dim}, t_dim={t_dim}, eps={final_norm_eps}", flush=True)
 
-    norm_out = TrainableDWDNormOut(hidden=5376, t_dim=8, eps=1e-5).to(device=device, dtype=torch.float32)
+    mm.in_training = True
+    norm_out = TrainableDWDNormOut(hidden=hidden_dim, t_dim=t_dim, eps=final_norm_eps).to(device=device, dtype=torch.float32)
     norm_out.load_state_dict(norm_sd, strict=True)
     head = SolH3DWDHead.from_state_dict(
-        head_sd, in_channels=5376, pixel_patch_size=(32, 32), dtype=torch.float32, device=device, operations=torch.nn
+        head_sd,
+        in_channels=hidden_dim,
+        pixel_patch_size=(32, 32),
+        dtype=torch.float32,
+        device=device,
+        operations=comfy.ops.disable_weight_init,
     )
     head.load_state_dict(head_sd, strict=True)
     head = head.to(device=device, dtype=torch.float32)
