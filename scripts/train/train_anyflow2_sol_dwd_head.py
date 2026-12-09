@@ -600,7 +600,7 @@ def main() -> None:
     ap.add_argument("--af2-node-dir", type=pathlib.Path, required=True)
     ap.add_argument("--out-dir", type=pathlib.Path, required=True)
     ap.add_argument("--backbone", choices=["AnyFlow2_H3_Ref2VA_4step", "DWD_UltraFrame_v1.2"], default="AnyFlow2_H3_Ref2VA_4step")
-    ap.add_argument("--stage-mode", choices=["TwoStage_3plus1", "SingleStage_4step"], default="TwoStage_3plus1")
+    ap.add_argument("--stage-mode", choices=["TwoStage_3plus1", "SingleStage_4step"], default="SingleStage_4step")
     ap.add_argument("--num-clips", type=int, default=12)
     ap.add_argument("--extend-pairs", action="store_true", default=True)
     ap.add_argument("--width", type=int, default=1280)
@@ -629,12 +629,9 @@ def main() -> None:
     from comfy_extras.nodes_hunyuan import LatentUpscaleModelLoader
     from comfy_extras.nodes_minimax_h3 import MiniMaxH3LatentUpscaleWithModel, MiniMaxH3ReferenceToVideo, MiniMaxH3SigmaShift
 
-    try:
-        import comfy_kitchen.backends.eager.rope as eager_rope
-        comfy.quant_ops.ck.rms_rope_split_half = eager_rope.rms_rope_split_half
-        comfy.quant_ops.ck.rms_rope_split_half_ = eager_rope.rms_rope_split_half
-    except Exception as exc:
-        print("Note: eager rope hook skipped:", exc, flush=True)
+    # NEVER overwrite in-place `rms_rope_split_half_` with out-of-place eager_rope!
+    # ComfyUI's MiniMaxH3 calls `rms_rope_split_half_(q, k, ...)` ignoring its return value.
+    # Keep native CUDA RoPE intact during Phase 1; only hook out-of-place `rms_rope_split_half` in Phase 2 autograd.
 
     dwd_pkg = _load_pkg("dwd_ultraframe_pkg", args.dwd_node_dir)
     af2_pkg = _load_pkg("anyflow2_pkg", args.af2_node_dir)
@@ -895,7 +892,16 @@ def main() -> None:
                 )
                 raw_base.unlink(missing_ok=True)
                 _upload_gcs(args.gcs_bucket, args.gcs_prefix, base_path, rel_name=f"cache/{base_path.name}")
-                print(f"[CACHE {idx+1}/{len(selected)}] {base_path.name} ({time.time()-t0:.1f}s)", flush=True)
+                print(
+                    f"[CACHE {idx+1}/{len(selected)}] {base_path.name} ({time.time()-t0:.1f}s | "
+                    f"u8 min={int(y_5b_u8.min())} max={int(y_5b_u8.max())} std={float(y_5b_u8.float().std()):.1f})",
+                    flush=True,
+                )
+                if idx in (0, 1, len(selected) - 1):
+                    mid_f = y_5b_u8[y_5b_u8.shape[0] // 2].permute(1, 2, 0).numpy()
+                    s_png = args.out_dir / f"sanity_clip{idx:02d}_{slug}_5bvae_gt.png"
+                    Image.fromarray(mid_f).save(s_png)
+                    _upload_gcs(args.gcs_bucket, args.gcs_prefix, s_png)
 
                 if raw_ext is not None:
                     t1 = time.time()
@@ -930,11 +936,20 @@ def main() -> None:
         torch.cuda.empty_cache()
 
     # --- PHASE 2: Train Joint dwd_norm_out + SolH3DWDHead in FP32 ---
+    # Safe to enable eager differentiable out-of-place rms_rope_split_half ONLY now (Phase 1 DiT is unloaded).
+    try:
+        import comfy_kitchen.backends.eager.rope as eager_rope
+        comfy.quant_ops.ck.rms_rope_split_half = eager_rope.rms_rope_split_half
+    except Exception as exc:
+        print("Note: eager rope hook skipped:", exc, flush=True)
+
     device = torch.device("cuda")
     all_files = sorted(cache_dir.glob("*.pt"))
-    val_files = all_files[-args.val_clips:]
-    train_files = all_files[:-args.val_clips]
-    print(f"=== PHASE 2: Training {args.steps} steps ({len(train_files)} train / {len(val_files)} val clips) ===", flush=True)
+    # Balanced val split: hold out 1 mid-tone indoor/daylight base + 1 extend clip (keeps both dark & bright scenes in train!)
+    val_indices = {6, 17} if len(all_files) >= 20 else set(range(max(0, len(all_files) - args.val_clips), len(all_files)))
+    val_files = [f for i, f in enumerate(all_files) if i in val_indices]
+    train_files = [f for i, f in enumerate(all_files) if i not in val_indices]
+    print(f"=== PHASE 2: Training {args.steps} steps ({len(train_files)} train / {len(val_files)} val clips: {[f.name for f in val_files]}) ===", flush=True)
 
     base_dwd_path = args.comfy_dir / "models" / "loras" / "DWD_Ultraframe.safetensors"
     raw_dwd = load_file(str(base_dwd_path))
@@ -1009,8 +1024,12 @@ def main() -> None:
     best_head_sd = {k: v.detach().cpu().clone() for k, v in head.state_dict().items()}
 
     t_train = time.time()
+    grad_accum = 2
+    opt.zero_grad(set_to_none=True)
     for step in range(1, args.steps + 1):
-        fpath = train_files[(step - 1) % len(train_files)]
+        # Deterministic interleaved shuffle so every optimizer step averages across contrasting scenes
+        order_idx = ((step - 1) * 7) % len(train_files)
+        fpath = train_files[order_idx]
         it = torch.load(fpath, map_location="cpu", weights_only=True)
         hr = it["h_raw"].to(device=device, dtype=torch.float32)
         te = it["t_emb_row"].to(device=device, dtype=torch.float32)
@@ -1018,7 +1037,6 @@ def main() -> None:
         anchor = it["anchor_17f_u8"].to(device=device, dtype=torch.float32) / 255.0 if "anchor_17f_u8" in it else None
         grid = tuple(int(x) for x in it["grid"])
 
-        opt.zero_grad(set_to_none=True)
         with torch.amp.autocast("cuda", dtype=torch.bfloat16):
             pred_m11 = _fwd(hr, te, grid)
         pred_01 = (pred_m11.float() + 1.0) * 0.5
@@ -1032,9 +1050,11 @@ def main() -> None:
         l_vgg = vgg(pred_01.clamp(0.0, 1.0), gt)
 
         loss = 1.50 * l_rgb + 0.60 * l_dc + 0.45 * l_lap + 0.35 * l_spk + 0.50 * l_seam + 0.45 * l_temp + 0.12 * l_vgg
-        loss.backward()
-        torch.nn.utils.clip_grad_norm_(list(norm_out.parameters()) + list(head.parameters()), 1.0)
-        opt.step()
+        (loss / grad_accum).backward()
+        if step % grad_accum == 0 or step == args.steps:
+            torch.nn.utils.clip_grad_norm_(list(norm_out.parameters()) + list(head.parameters()), 1.0)
+            opt.step()
+            opt.zero_grad(set_to_none=True)
         sched.step()
 
         if step % 20 == 0 or step == 1:
