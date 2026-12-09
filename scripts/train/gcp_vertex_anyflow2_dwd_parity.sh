@@ -5,11 +5,16 @@ export PYTHONUNBUFFERED=1
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 
 BUCKET="${DWD_BUCKET:-gs://stream-dwd-train-614181553640}"
-OUT_TAG="${DWD_OUT_TAG:-anyflow2_dwd_parity_clean_v6}"
+OUT_TAG="${DWD_OUT_TAG:-anyflow2_dwd_parity_v7_scale}"
 BACKBONE="${DWD_BACKBONE:-AnyFlow2_H3_Ref2VA_4step}"
 STAGE_MODE="${DWD_STAGE_MODE:-SingleStage_4step}"
-STEPS="${DWD_STEPS:-600}"
-NUM_CLIPS="${DWD_NUM_CLIPS:-12}"
+STEPS="${DWD_STEPS:-1800}"
+NUM_CLIPS="${DWD_NUM_CLIPS:-24}"
+LR="${DWD_LR:-2e-5}"
+GRAD_ACCUM="${DWD_GRAD_ACCUM:-4}"
+EVAL_EVERY="${DWD_EVAL_EVERY:-100}"
+SEED_CACHE_PREFIX="${DWD_SEED_CACHE_PREFIX:-outputs/anyflow2_dwd_parity_clean_v6}"
+INIT_HEAD_GCS="${DWD_INIT_HEAD_GCS:-gs://stream-dwd-train-614181553640/outputs/anyflow2_dwd_parity_clean_v6/AnyFlow2_H3_Ref2VA_4step_SolH3DWDHead_FP16.safetensors}"
 
 WORK="/workspace/anyflow2_dwd_run"
 mkdir -p "$WORK" "$WORK/outputs/$OUT_TAG"
@@ -38,15 +43,21 @@ bname = os.environ.get("DWD_BUCKET", "gs://stream-dwd-train-614181553640").repla
 storage.Client().bucket(bname).blob("stage/train_anyflow2_sol_dwd_head.py").download_to_filename("/workspace/anyflow2_dwd_run/train_anyflow2_sol_dwd_head.py")
 PYEOF
 
-# Check if GCS already has the full Phase 1 cache (2 * NUM_CLIPS .pt files); if so, skip 42 GB DiT/CLIP/VAE downloads!
+# Check if GCS already has the full Phase 1 cache (2 * NUM_CLIPS .pt files across out_tag + seed_cache_prefix); if so, skip 42 GB DiT/CLIP/VAE downloads!
 NEED_FULL=$(python3 - << 'PYEOF'
-import os
+import os, pathlib
 from google.cloud import storage
 bname = os.environ.get("DWD_BUCKET", "gs://stream-dwd-train-614181553640").replace("gs://", "").strip("/")
-out_tag = os.environ.get("DWD_OUT_TAG", "anyflow2_dwd_parity_v1")
-num_clips = int(os.environ.get("DWD_NUM_CLIPS", "12"))
-blobs = [b.name for b in storage.Client().bucket(bname).list_blobs(prefix=f"outputs/{out_tag}/cache/") if b.name.endswith(".pt")]
-print("0" if len(blobs) >= 2 * num_clips else "1")
+out_tag = os.environ.get("DWD_OUT_TAG", "anyflow2_dwd_parity_v7_scale")
+seed_pref = os.environ.get("DWD_SEED_CACHE_PREFIX", "").strip("/")
+num_clips = int(os.environ.get("DWD_NUM_CLIPS", "24"))
+bucket = storage.Client().bucket(bname)
+names = set()
+for pref in [f"outputs/{out_tag}/cache/"] + ([f"{seed_pref}/cache/"] if seed_pref else []):
+    for b in bucket.list_blobs(prefix=pref):
+        if b.name.endswith(".pt"):
+            names.add(pathlib.Path(b.name).name)
+print("0" if len(names) >= 2 * num_clips else "1")
 PYEOF
 )
 
@@ -81,9 +92,13 @@ python3 "$WORK/train_anyflow2_sol_dwd_head.py" \
   --num-clips "$NUM_CLIPS" \
   --extend-pairs \
   --steps "$STEPS" \
-  --lr 3e-5 \
-  --eval-every 50 \
-  --val-clips 2 \
+  --lr "$LR" \
+  --grad-accum "$GRAD_ACCUM" \
+  --ema-decay 0.992 \
+  --eval-every "$EVAL_EVERY" \
+  --val-clips 4 \
+  --seed-cache-prefix "$SEED_CACHE_PREFIX" \
+  --init-head-gcs "$INIT_HEAD_GCS" \
   --gcs-bucket "$BUCKET" \
   --gcs-prefix "outputs/$OUT_TAG"
 

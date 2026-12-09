@@ -281,6 +281,246 @@ Sharp rhythmic carve of steel ski edges slicing packed snow, whoosh of airborne 
 non_diegetic_music:
 Driving cinematic percussion and bright soaring synth chords.""",
     ),
+    (
+        "dark_velvet_stage_violin",
+        """subject_definitions:
+<Subject 1>: A concert violinist with dark swept hair in a tailored matte black velvet coat playing an antique varnished spruce violin under a narrow warm stage spotlight.
+
+summary:
+Intimate low-key performance close-up on a dark theatre stage highlighting deep shadow gradations, dark hair, and warm rim light on polished wood and strings.
+
+retention_analysis:
+Deep velvet blacks, dark hair strands, and subtle low-luma shadow roll-off ruthlessly expose any residual 16px or 32px dark-region patch grid.
+
+detailed_description:
+[Shot 1] Cinematography inspired by Bradford Young and Roger Deakins on ARRI Alexa 65, 85mm anamorphic lens, fluid 24fps slow arc around <Subject 1> on a nearly pitch-black concert stage. A single overhead tungsten spotlight rims her dark hair, black velvet shoulders, and the curved glowing amber belly of the violin as her bow glides swiftly across fine silver strings with tiny puffs of rosin dust drifting through deep velvet shadows.
+
+overall_soundscape:
+Rich resonant solo violin legato echoing naturally in a dark wooden concert hall, subtle horsehair friction on taut strings.
+
+non_diegetic_music:
+N/A""",
+    ),
+    (
+        "cyberpunk_rain_motorcycle",
+        """subject_definitions:
+<Subject 1>: A rider in a matte dark carbon helmet and wet black leather jacket leaning low on a sleek electric superbike slicing through a rain-drenched elevated highway at night.
+
+summary:
+High-speed kinetic tracking shot of a motorcycle weaving through neon-lit night traffic with crisp wet reflections and fast motion trails.
+
+retention_analysis:
+Rapid subject motion, dark wet leather speculars, and sharp glowing tail-light edges directly test fast-motion silhouette sharpness and zero micro-grid in dark zones.
+
+detailed_description:
+[Shot 1] Cinematography inspired by Greig Fraser on 35mm wide anamorphic lens, fluid 24fps low-slung car-mount tracking shot pacing <Subject 1> as the motorcycle accelerates hard across rain-slick dark asphalt. Crimson tail lights and cyan overhead gantry signs streak across the wet visor and black leather shoulders while fine rooster-tail mist sprays cleanly off the spinning rear tire.
+
+overall_soundscape:
+High-pitched whine of electric superbike motor surging, hiss of wet tires on rain-soaked asphalt, rushing wind turbulence.
+
+non_diegetic_music:
+Propulsive dark analog synth bassline and crisp electronic percussion.""",
+    ),
+    (
+        "macro_eye_iris_reflection",
+        """subject_definitions:
+<Subject 1>: An extreme macro close-up of a young woman's hazel-green eye catching the sharp window reflection of a bright sunlit garden outside.
+
+summary:
+Extreme macro cinematography capturing microscopic iris fibers, individual curved eyelashes, wet corneal specular highlights, and fine skin pores.
+
+retention_analysis:
+Sub-pixel iris striations, individual eyelashes, and razor-sharp corneal reflections demand exact 1.00x 5B-VAE high-frequency fidelity with zero speckle halos.
+
+detailed_description:
+[Shot 1] Extreme 100mm macro cinema lens on 65mm digital sensor, fluid 24fps ultra-subtle push-in as <Subject 1> blinks once slowly and then focuses sharply toward the camera. Every radial amber and emerald fiber of the iris, fine tear-line moisture along the lower lid, individual dark eyelashes, and delicate sunlit skin pores around the eye remain tack-sharp against creamy shallow bokeh.
+
+overall_soundscape:
+Quiet intimate room tone, faint distant morning birdsong through an open window, soft gentle breath.
+
+non_diegetic_music:
+Delicate solo felt-piano notes with long airy sustain.""",
+    ),
+    (
+        "studio_anime_mecha_hangar",
+        """subject_definitions:
+<Subject 1>: A massive angular white-and-gunmetal bipedal mecha standing tethered inside a cavernous dimly lit industrial maintenance hangar as welding sparks shower from catwalks above.
+
+summary:
+High-FPS theatrical anime sakuga crane shot rising past steel scaffolding toward a towering mecha bathed in cool fluorescent beams and orange sparks.
+
+retention_analysis:
+Clean ink linework, flat dark steel panels, volumetric light shafts, and tiny bright falling sparks test anime edge fidelity, dark panel uniformity, and zero fireflies.
+
+detailed_description:
+[Shot 1] High-FPS 24fps theatrical anime sakuga cinematography inspired by Studio MAPPA and ufotable with dramatic volumetric compositing, wide 24mm perspective sweeping steadily upward past wet steel catwalks toward the towering head and optical sensor of <Subject 1>. Sharp orange welding sparks cascade cleanly past matte slate armor plates and crisp mechanical warning stencils while pressurized steam vents hiss across cool blue floor lights.
+
+overall_soundscape:
+Metallic clank of overhead gantry chains, sharp crackle of arc welders, pressurized hydraulic steam release echoing through a vast hangar.
+
+non_diegetic_music:
+Tense orchestral brass swells layered with crisp modern cinematic percussion.""",
+    ),
+    (
+        "golden_hour_wheat_field_run",
+        """subject_definitions:
+<Subject 1>: A young woman in a loose cream linen shirt running freely through a vast golden wheat field with her hand brushing the sunlit stalks at sunset.
+
+summary:
+Backlit golden-hour handheld tracking shot through thousands of swaying golden wheat stalks and flying pollen motes.
+
+retention_analysis:
+Dense overlapping thin stalks, backlit hair filaments, and warm high-dynamic-range sunset glare rigorously test fine high-frequency detail without aliasing or blurring.
+
+detailed_description:
+[Shot 1] Cinematography inspired by Emmanuel Lubezki on 35mm natural-light film, 35mm lens, fluid 24fps Steadicam glide moving alongside <Subject 1> as she runs through waist-high golden wheat. Low amber sunset light ignites every translucent wheat beard, strand of windswept hair, and drifting dust mote with crisp golden rim highlights while deep warm shadows ripple across the swaying field.
+
+overall_soundscape:
+Crisp dry rustle of hands brushing thousands of wheat stalks, soft footsteps on dry earth, warm summer evening breeze.
+
+non_diegetic_music:
+Warm soaring string ensemble with gentle acoustic guitar harmonics.""",
+    ),
+    (
+        "underwater_coral_freediver",
+        """subject_definitions:
+<Subject 1>: A freediver in a matte black neoprene wetsuit and long carbon fins gliding effortlessly downward over a vibrant sunlit coral reef.
+
+summary:
+Graceful underwater wide tracking shot with shimmering turquoise sunbeams, smooth deep-blue ocean gradients, and drifting schools of tiny silver fish.
+
+retention_analysis:
+Large smooth cyan-to-navy water gradients and caustic light ribbons immediately reveal any 16px or 32px block banding or chroma drift.
+
+detailed_description:
+[Shot 1] Underwater 65mm IMAX cinema housing, 24mm rectilinear lens, fluid 24fps weightless tracking move gliding beside <Subject 1> descending smoothly above intricate staghorn coral formations. Crisp undulating sun caustics dance across the matte black wetsuit and reef textures while hundreds of tiny iridescent silver reef fish dart cleanly in unison against a silky deep-blue gradient ocean backdrop.
+
+overall_soundscape:
+Muffled deep underwater ambience, soft rhythmic rush of water over wetsuit, distant crackling snap of reef shrimp.
+
+non_diegetic_music:
+Ethereal ambient glass marimba and slow warm cello harmonics.""",
+    ),
+    (
+        "black_panther_night_jungle",
+        """subject_definitions:
+<Subject 1>: A sleek melanistic black panther with glistening obsidian fur and piercing amber eyes stalking silently along a mossy fallen branch in a moonlit rainforest.
+
+summary:
+Low-light wildlife tele-cinema shot of a black panther emerging from dark misty foliage under cool silver moonlight.
+
+retention_analysis:
+Near-black fur texture moving through dark misty shadows is the ultimate torture test for eliminating dark-region 16px/32px grid artifacts.
+
+detailed_description:
+[Shot 1] Natural-history 65mm low-light cinematography, 135mm telephoto lens, fluid 24fps smooth pan tracking <Subject 1> stepping silently along wet mossy bark through silver night mist. Cool pale moonlight catches subtle muscular sheen across the jet-black coat, faint rosette patterns, delicate white whiskers, and glowing amber eyes while dark damp ferns sway softly in the foreground.
+
+overall_soundscape:
+Dense nocturnal rainforest chorus of tree frogs and cicadas, soft drip of dew from broad leaves, silent padded footsteps on wet moss.
+
+non_diegetic_music:
+Subtle low atmospheric drone with sparse wooden percussion.""",
+    ),
+    (
+        "fine_print_newspaper_cafe",
+        """subject_definitions:
+<Subject 1>: A writer wearing tortoiseshell glasses seated at a marble Parisian cafe table turning the page of a crisp black-and-white broadsheet newspaper beside a steaming porcelain espresso cup.
+
+summary:
+Crisp daylight medium close-up featuring high-contrast fine typography, curling coffee steam, and glossy ceramic specular highlights.
+
+retention_analysis:
+Fine high-contrast newspaper text columns, eyeglass rim reflections, and delicate steam curls test razor-sharp high-frequency reconstruction without ringing.
+
+detailed_description:
+[Shot 1] Natural daylight 35mm cinema on 50mm prime lens, fluid 24fps subtle dolly-in across a sunlit marble bistro table toward <Subject 1>. Crisp overcast morning light illuminates dense columns of sharp black print on newsprint paper as his fingers crease and turn the page beside a gleaming white porcelain cup with delicate translucent espresso steam rising smoothly against dark mahogany cafe paneling.
+
+overall_soundscape:
+Crisp rustle and snap of turned newsprint paper, soft clink of porcelain saucer on marble, warm quiet morning cafe chatter in the distance.
+
+non_diegetic_music:
+Gentle jazz upright bass and soft brushed snare rhythm.""",
+    ),
+    (
+        "ballet_dancer_spotlight_dust",
+        """subject_definitions:
+<Subject 1>: A ballet dancer in a flowing ivory silk rehearsal dress executing a fluid pirouette across a dark scuffed hardwood theatre stage.
+
+summary:
+High-contrast theatrical slow-track shot of flowing silk fabric, suspended rosin dust particles, and crisp overhead spotlight beam against pure black curtains.
+
+retention_analysis:
+Pure black velvet stage background paired with fine drifting dust motes and flowing translucent silk tests shadow cleanliness and fine motion detail simultaneously.
+
+detailed_description:
+[Shot 1] 65mm theatrical cinema, 50mm lens, fluid 24fps smooth dolly arc around <Subject 1> spinning gracefully inside a crisp conical beam of warm white light on an empty dark stage. Fine luminous rosin dust swirls cleanly through the air around her billowing ivory silk skirt while scuffed dark floorboards reflect soft warm highlights into deep clean shadow.
+
+overall_soundscape:
+Soft scrape and tap of satin pointe shoes across aged wooden stage boards, gentle whoosh of spinning silk fabric, resonant empty theatre air.
+
+non_diegetic_music:
+Expressive solo cello melody with delicate piano accompaniment.""",
+    ),
+    (
+        "formula_pitstop_sparks",
+        """subject_definitions:
+<Subject 1>: A sleek carbon-fiber open-wheel race car slamming to a halt in a brightly lit night pit lane as four mechanics in fireproof suits swap slick tires in a blur of synchronized motion.
+
+summary:
+Ultra-kinetic motorsport tracking shot under stadium floodlights with metallic carbon weave, spinning wheel guns, and sharp sparks.
+
+retention_analysis:
+Rapid multi-subject choreography, dark carbon-fiber weave, bright overhead floodlights, and sharp metallic speculars stress both motion edges and dynamic range.
+
+detailed_description:
+[Shot 1] High-speed sports cinema inspired by Joseph Kosinski and Claudio Miranda, 28mm wide lens, fluid 24fps tight handheld push-in as <Subject 1> brakes hard onto fresh rubber marks under blazing stadium LEDs. Mechanics lunge forward cleanly with pneumatic impact guns spitting tiny bright sparks off titanium wheel nuts while heat shimmer ripples above the glowing rear exhaust and glossy painted livery.
+
+overall_soundscape:
+Searing shrill whine of pneumatic wheel guns, deep idling V6 hybrid turbo rumble, sharp squeal of hot racing slicks on painted pit concrete.
+
+non_diegetic_music:
+Tight pulsing electronic score with sharp industrial percussion hits.""",
+    ),
+    (
+        "red_silk_opera_closeup",
+        """subject_definitions:
+<Subject 1>: A dramatic stage performer wearing an ornate crimson silk robe embroidered with intricate gold metallic thread standing beside a dark lacquered wooden pillar.
+
+summary:
+Richly saturated cinema close-up showcasing deep crimson textiles, fine metallic gold embroidery, and warm candlelit shadow gradients.
+
+retention_analysis:
+Highly saturated red fabrics and fine metallic gold stitching test chroma fidelity, sub-pixel texture sharpness, and clean shadow transitions without chroma bleed.
+
+detailed_description:
+[Shot 1] Cinematography inspired by Christopher Doyle on 35mm film, 65mm prime lens, fluid 24fps slow gliding close-up tracking <Subject 1> turning slowly as warm lantern light sweeps across the folds of her crimson silk sleeve. Every fine woven gold dragon stitch gleams crisply against lush saturated red silk while deep dark lacquer shadows frame the background cleanly.
+
+overall_soundscape:
+Soft crisp rustle of heavy embroidered silk fabric shifting, distant warm resonance of a single struck bronze gong, hushed hall ambience.
+
+non_diegetic_music:
+Lyrical erhu melody over gentle low orchestral strings.""",
+    ),
+    (
+        "overcast_misty_fjord_boat",
+        """subject_definitions:
+<Subject 1>: A weathered dark-blue wooden fishing boat cutting steadily through glassy slate-grey fjord water beneath towering mist-shrouded granite cliffs.
+
+summary:
+Atmospheric Nordic wide shot balancing ultra-smooth cool fog gradients with razor-sharp geometric wake ripples across dark reflective water.
+
+retention_analysis:
+Expansive cool grey mist gradients next to crisp geometric water ripples simultaneously expose smooth-gradient block seams and micro-detail softness.
+
+detailed_description:
+[Shot 1] Nordic 65mm landscape cinematography inspired by Hoyte van Hoytema, 40mm lens, fluid 24fps smooth aerial-skimming tracking shot moving steadily ahead of <Subject 1>. Crisp V-shaped bow waves slice cleanly across mirror-like dark slate water, reflecting sheer wet granite cliffs and silky bands of drifting pale silver fjord mist beneath an overcast northern sky.
+
+overall_soundscape:
+Steady low chug of a marine diesel engine, crisp splash and lap of bow wake cutting cold water, distant echo of a single seabird crying across the fjord.
+
+non_diegetic_music:
+Minimalist Nordic ambient strings and soft resonant low brass.""",
+    ),
 ]
 
 
@@ -542,6 +782,36 @@ def hinged_16px_seam_loss(pred_01: torch.Tensor, floor: float = 1.00) -> tuple[t
     return F.relu(r16x - floor) + F.relu(r16y - floor), float(0.5 * (r16x + r16y).detach())
 
 
+def dark_region_local_seam_loss(pred_01: torch.Tensor, target_01: torch.Tensor) -> torch.Tensor:
+    """Directly suppresses faint 16px (Sol patch) and 32px (H3 DiT token) grids inside dark shadows & smooth regions.
+
+    Global r16 ratios are dominated by bright high-contrast edges; this loss explicitly penalizes
+    excess boundary gradient jumps ABOVE 5B-VAE GT weighted 4x harder in dark shadows (luma < 0.25),
+    plus direct gradient L1 specifically on 16px and 32px seams.
+    """
+    luma_t = rgb_to_luma(target_01).detach()
+    w_x = 1.0 + 3.0 * (1.0 - 0.5 * (luma_t[:, :, :, 1:] + luma_t[:, :, :, :-1])).clamp(0.0, 1.0).pow(2)
+    w_y = 1.0 + 3.0 * (1.0 - 0.5 * (luma_t[:, :, 1:, :] + luma_t[:, :, :-1, :])).clamp(0.0, 1.0).pow(2)
+
+    gpx = pred_01[:, :, :, 1:] - pred_01[:, :, :, :-1]
+    gtx = target_01[:, :, :, 1:] - target_01[:, :, :, :-1]
+    gpy = pred_01[:, :, 1:, :] - pred_01[:, :, :-1, :]
+    gty = target_01[:, :, 1:, :] - target_01[:, :, :-1, :]
+
+    loss = pred_01.new_tensor(0.0)
+    for stride, mult in ((16, 1.0), (32, 1.5)):
+        off = stride - 1
+        ex_x = F.relu(gpx[:, :, :, off::stride].abs() - gtx[:, :, :, off::stride].abs())
+        ex_y = F.relu(gpy[:, :, off::stride, :].abs() - gty[:, :, off::stride, :].abs())
+        diff_x = (gpx[:, :, :, off::stride] - gtx[:, :, :, off::stride]).abs()
+        diff_y = (gpy[:, :, off::stride, :] - gty[:, :, off::stride, :]).abs()
+        loss = loss + mult * (
+            (w_x[:, :, :, off::stride] * (1.5 * ex_x + 0.5 * diff_x)).mean()
+            + (w_y[:, :, off::stride, :] * (1.5 * ex_y + 0.5 * diff_y)).mean()
+        )
+    return loss * 6.0
+
+
 def extend_and_temporal_loss(
     pred_01: torch.Tensor,
     target_01: torch.Tensor,
@@ -608,12 +878,16 @@ def main() -> None:
     ap.add_argument("--low-width", type=int, default=640)
     ap.add_argument("--low-height", type=int, default=352)
     ap.add_argument("--frames", type=int, default=39)
-    ap.add_argument("--steps", type=int, default=600)
-    ap.add_argument("--lr", type=float, default=3.0e-5)
-    ap.add_argument("--eval-every", type=int, default=50)
-    ap.add_argument("--val-clips", type=int, default=2)
+    ap.add_argument("--steps", type=int, default=1800)
+    ap.add_argument("--lr", type=float, default=2.0e-5)
+    ap.add_argument("--grad-accum", type=int, default=4)
+    ap.add_argument("--ema-decay", type=float, default=0.992)
+    ap.add_argument("--eval-every", type=int, default=100)
+    ap.add_argument("--val-clips", type=int, default=4)
+    ap.add_argument("--init-head-gcs", type=str, default="", help="Optional GCS blob path (gs://bucket/path.safetensors) to warm-resume head weights")
+    ap.add_argument("--seed-cache-prefix", type=str, default="", help="Optional extra GCS prefix to seed already-cached .pt clips from (e.g. outputs/anyflow2_dwd_parity_clean_v6)")
     ap.add_argument("--gcs-bucket", type=str, default="")
-    ap.add_argument("--gcs-prefix", type=str, default="outputs/anyflow2_dwd_parity_v1")
+    ap.add_argument("--gcs-prefix", type=str, default="outputs/anyflow2_dwd_parity_v7")
     args = ap.parse_args()
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
@@ -741,6 +1015,8 @@ def main() -> None:
         }
 
     # --- PHASE 1: 3-Pass Zero-Swap Caching (1A: Qwen3VL -> 1B: AnyFlow2 DiT + Upscaler -> 1C: 5B Video VAE) ---
+    if args.seed_cache_prefix:
+        _download_gcs_cache(args.gcs_bucket, args.seed_cache_prefix, cache_dir)
     _download_gcs_cache(args.gcs_bucket, args.gcs_prefix, cache_dir)
     selected = TRAINING_PROMPTS[:args.num_clips]
     needed = []
@@ -798,7 +1074,7 @@ def main() -> None:
             model = AnyFlow2LoraLoader().load(base_model, "AnyFlow2-H3-Ref2VA-33B-4step.pt", 1.0)[0]
             model = MiniMaxH3SigmaShift.execute(model=model, shift_video=12.0, shift_audio=3.0)[0]
         else:
-            model = DWDUltraFrameLoader().load(
+            model = DWDUltraFrameLoader().load_ultraframe(
                 model=base_model,
                 adapter_name="DWD_Ultraframe.safetensors",
                 adapter_strength=1.0,
@@ -897,7 +1173,7 @@ def main() -> None:
                     f"u8 min={int(y_5b_u8.min())} max={int(y_5b_u8.max())} std={float(y_5b_u8.float().std()):.1f})",
                     flush=True,
                 )
-                if idx in (0, 1, len(selected) - 1):
+                if idx in (0, 1, 12, 14, 18, len(selected) - 1):
                     mid_f = y_5b_u8[y_5b_u8.shape[0] // 2].permute(1, 2, 0).numpy()
                     s_png = args.out_dir / f"sanity_clip{idx:02d}_{slug}_5bvae_gt.png"
                     Image.fromarray(mid_f).save(s_png)
@@ -945,14 +1221,35 @@ def main() -> None:
 
     device = torch.device("cuda")
     all_files = sorted(cache_dir.glob("*.pt"))
-    # Balanced val split: hold out 1 mid-tone indoor/daylight base + 1 extend clip (keeps both dark & bright scenes in train!)
-    val_indices = {6, 17} if len(all_files) >= 20 else set(range(max(0, len(all_files) - args.val_clips), len(all_files)))
-    val_files = [f for i, f in enumerate(all_files) if i in val_indices]
-    train_files = [f for i, f in enumerate(all_files) if i not in val_indices]
-    print(f"=== PHASE 2: Training {args.steps} steps ({len(train_files)} train / {len(val_files)} val clips: {[f.name for f in val_files]}) ===", flush=True)
+    # Balanced held-out val split spanning dark neon, storm 17f extend, dark velvet shadow, and macro 17f extend
+    target_val_names = {
+        "03_tokyo_neon_crosswalk_base.pt",
+        "08_coastal_lighthouse_storm_extend17f.pt",
+        "12_dark_velvet_stage_violin_base.pt",
+        "14_macro_eye_iris_reflection_extend17f.pt",
+    }
+    val_files = [f for f in all_files if f.name in target_val_names]
+    if not val_files:
+        val_files = all_files[-args.val_clips:]
+    val_set = {f.name for f in val_files}
+    train_files = [f for f in all_files if f.name not in val_set]
+    print(f"=== PHASE 2: Training {args.steps} steps (grad_accum={args.grad_accum}, ema={args.ema_decay}) on {len(train_files)} train / {len(val_files)} val clips: {[f.name for f in val_files]} ===", flush=True)
 
-    base_dwd_path = args.comfy_dir / "models" / "loras" / "DWD_Ultraframe.safetensors"
-    raw_dwd = load_file(str(base_dwd_path))
+    # Load head weights (optional warm-resume from previous GCS checkpoint, else stock DWD_Ultraframe.safetensors)
+    init_path = args.comfy_dir / "models" / "loras" / "DWD_Ultraframe.safetensors"
+    if args.init_head_gcs:
+        try:
+            from google.cloud import storage
+            uri = args.init_head_gcs.replace("gs://", "")
+            bname, blob_path = uri.split("/", 1)
+            dl_init = args.out_dir / "init_head_resume.safetensors"
+            storage.Client().bucket(bname).blob(blob_path).download_to_filename(str(dl_init))
+            init_path = dl_init
+            print(f"[WARM RESUME] Loaded init head from {args.init_head_gcs}", flush=True)
+        except Exception as exc:
+            print(f"[WARM RESUME WARN] Could not load {args.init_head_gcs} ({exc}); falling back to DWD_Ultraframe.safetensors", flush=True)
+
+    raw_dwd = load_file(str(init_path))
     norm_sd = {k[len("dwd_norm_out."):]: v.float() for k, v in raw_dwd.items() if k.startswith("dwd_norm_out.")}
     head_sd = {k[len("dwd_pixel_refiner."):]: v.float() for k, v in raw_dwd.items() if k.startswith("dwd_pixel_refiner.")}
     hidden_dim = int(norm_sd["linear.weight"].shape[0]) // 2
@@ -973,6 +1270,21 @@ def main() -> None:
     head.load_state_dict(head_sd, strict=True)
     head = head.to(device=device, dtype=torch.float32)
 
+    # EMA shadow copies on CPU (zero extra GPU VRAM!)
+    ema_norm_sd = {k: v.detach().cpu().float().clone() for k, v in norm_out.state_dict().items()}
+    ema_head_sd = {k: v.detach().cpu().float().clone() for k, v in head.state_dict().items()}
+    ema_updates = 0
+
+    def _update_ema():
+        nonlocal ema_updates
+        ema_updates += 1
+        d = min(args.ema_decay, (1.0 + ema_updates) / (10.0 + ema_updates))
+        with torch.no_grad():
+            for k, v in norm_out.state_dict().items():
+                ema_norm_sd[k].mul_(d).add_(v.detach().cpu().float(), alpha=1.0 - d)
+            for k, v in head.state_dict().items():
+                ema_head_sd[k].mul_(d).add_(v.detach().cpu().float(), alpha=1.0 - d)
+
     vgg = UnnormalizedVGGPerceptual(device)
     opt = torch.optim.AdamW(
         [
@@ -982,7 +1294,17 @@ def main() -> None:
         weight_decay=1e-3,
         betas=(0.9, 0.99),
     )
-    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=args.steps, eta_min=args.lr * 0.1)
+    grad_accum = max(1, int(args.grad_accum))
+    total_opt_steps = max(1, math.ceil(args.steps / grad_accum))
+    warmup_opt_steps = min(25, max(5, total_opt_steps // 15))
+
+    def _lr_lambda(opt_step: int) -> float:
+        if opt_step < warmup_opt_steps:
+            return 0.2 + 0.8 * (opt_step / float(max(1, warmup_opt_steps)))
+        prog = (opt_step - warmup_opt_steps) / float(max(1, total_opt_steps - warmup_opt_steps))
+        return 0.1 + 0.9 * 0.5 * (1.0 + math.cos(math.pi * min(1.0, prog)))
+
+    sched = torch.optim.lr_scheduler.LambdaLR(opt, lr_lambda=_lr_lambda)
 
     def _fwd(hr, te, grid):
         assert torch.isfinite(hr).all(), "Non-finite h_raw in training cache!"
@@ -991,7 +1313,7 @@ def main() -> None:
         return sol_h3_forward_autograd(head, h_norm.to(torch.bfloat16), grid)
 
     @torch.no_grad()
-    def _eval(step_label: int) -> dict:
+    def _eval_current(tag: str, step_label: int) -> dict:
         norm_out.eval()
         head.eval()
         agg = {"psnr_db": [], "mae": [], "sharp_ratio": [], "luma_delta": [], "r16": [], "speckle_ppm": []}
@@ -1007,28 +1329,36 @@ def main() -> None:
                 agg[k].append(m[k])
         summary = {k: round(sum(v) / len(v), 3) for k, v in agg.items()}
         print(
-            f"[VAL step={step_label:4d}] PSNR={summary['psnr_db']:.2f} dB | MAE={summary['mae']:.2f} | "
+            f"[VAL {tag:3s} step={step_label:4d}] PSNR={summary['psnr_db']:.2f} dB | MAE={summary['mae']:.2f} | "
             f"Sharp={summary['sharp_ratio']:.3f}x | Luma={summary['luma_delta']:+.2f} | "
-            f"r16={summary['r16']:.3f} | Speckle={summary['speckle_ppm']:.1f} ppm",
+            f"r16={summary['r16']:.3f} | Speckle={summary['speckle_ppm']:.2f} ppm",
             flush=True,
         )
         norm_out.train()
         head.train()
         return summary
 
+    def _score_val(v: dict) -> float:
+        return (
+            v["psnr_db"]
+            - 2.0 * abs(1.0 - min(v["sharp_ratio"], 1.05))
+            - 0.15 * abs(v["luma_delta"])
+            - 0.1 * max(0.0, v["speckle_ppm"] - 3.0)
+        )
+
     history = []
-    v0 = _eval(0)
-    history.append({"step": 0, **v0})
-    best_score = v0["psnr_db"] - 5.0
+    v0 = _eval_current("RAW", 0)
+    history.append({"step": 0, "source": "RAW", **v0})
+    best_score = _score_val(v0) - 0.5
     best_norm_sd = {k: v.detach().cpu().clone() for k, v in norm_out.state_dict().items()}
     best_head_sd = {k: v.detach().cpu().clone() for k, v in head.state_dict().items()}
 
     t_train = time.time()
-    grad_accum = 2
     opt.zero_grad(set_to_none=True)
+    # Use a coprime stride so every step cycles cleanly across all contrasting scenes
+    stride_coprime = next(s for s in (13, 11, 7, 5, 3, 1) if math.gcd(s, max(1, len(train_files))) == 1)
     for step in range(1, args.steps + 1):
-        # Deterministic interleaved shuffle so every optimizer step averages across contrasting scenes
-        order_idx = ((step - 1) * 7) % len(train_files)
+        order_idx = ((step - 1) * stride_coprime) % len(train_files)
         fpath = train_files[order_idx]
         it = torch.load(fpath, map_location="cpu", weights_only=True)
         hr = it["h_raw"].to(device=device, dtype=torch.float32)
@@ -1046,39 +1376,65 @@ def main() -> None:
         l_lap, sharp_r = laplacian_5b_vae_parity_loss(pred_01, gt)
         l_spk, ppm = vae_margin_zero_speckle_loss(pred_01, gt, margin=0.025)
         l_seam, r16 = hinged_16px_seam_loss(pred_01, floor=1.00)
+        l_dark_seam = dark_region_local_seam_loss(pred_01, gt)
         l_temp = extend_and_temporal_loss(pred_01, gt, anchor_17f_01=anchor, overlap_frames=int(it.get("overlap_frames", 17)))
         l_vgg = vgg(pred_01.clamp(0.0, 1.0), gt)
 
-        loss = 1.50 * l_rgb + 0.60 * l_dc + 0.45 * l_lap + 0.35 * l_spk + 0.50 * l_seam + 0.45 * l_temp + 0.12 * l_vgg
+        loss = (
+            1.50 * l_rgb
+            + 0.60 * l_dc
+            + 0.45 * l_lap
+            + 0.35 * l_spk
+            + 0.45 * l_seam
+            + 0.55 * l_dark_seam
+            + 0.45 * l_temp
+            + 0.14 * l_vgg
+        )
         (loss / grad_accum).backward()
         if step % grad_accum == 0 or step == args.steps:
             torch.nn.utils.clip_grad_norm_(list(norm_out.parameters()) + list(head.parameters()), 1.0)
             opt.step()
             opt.zero_grad(set_to_none=True)
-        sched.step()
+            sched.step()
+            _update_ema()
 
-        if step % 20 == 0 or step == 1:
+        if step % 40 == 0 or step == 1:
+            cur_lr = opt.param_groups[1]["lr"]
             print(
-                f"step {step:4d}/{args.steps} | loss={loss.item():.4f} (rgb={l_rgb.item():.4f}, dc={l_dc.item():.4f}, "
-                f"lap={l_lap.item():.4f}) | sharp={sharp_r:.2f}x r16={r16:.3f} ppm={ppm:.1f} | {time.time()-t_train:.0f}s",
+                f"step {step:4d}/{args.steps} | lr={cur_lr:.2e} | loss={loss.item():.4f} "
+                f"(rgb={l_rgb.item():.4f}, dc={l_dc.item():.4f}, lap={l_lap.item():.4f}, dseam={l_dark_seam.item():.4f}) | "
+                f"sharp={sharp_r:.2f}x r16={r16:.3f} ppm={ppm:.1f} | {time.time()-t_train:.0f}s",
                 flush=True,
             )
 
         if step % args.eval_every == 0 or step == args.steps:
-            val = _eval(step)
-            history.append({"step": step, **val})
-            composite = val["psnr_db"] - 2.0 * abs(1.0 - min(val["sharp_ratio"], 1.05)) - 0.1 * max(0.0, val["speckle_ppm"] - 5.0)
+            val_raw = _eval_current("RAW", step)
+            # Also evaluate EMA weights cleanly by swapping CPU backup
+            saved_raw_norm = {k: v.detach().cpu().clone() for k, v in norm_out.state_dict().items()}
+            saved_raw_head = {k: v.detach().cpu().clone() for k, v in head.state_dict().items()}
+            norm_out.load_state_dict({k: v.to(device=device, dtype=torch.float32) for k, v in ema_norm_sd.items()}, strict=True)
+            head.load_state_dict({k: v.to(device=device, dtype=torch.float32) for k, v in ema_head_sd.items()}, strict=True)
+            val_ema = _eval_current("EMA", step)
+            norm_out.load_state_dict({k: v.to(device=device, dtype=torch.float32) for k, v in saved_raw_norm.items()}, strict=True)
+            head.load_state_dict({k: v.to(device=device, dtype=torch.float32) for k, v in saved_raw_head.items()}, strict=True)
+
+            pick_ema = _score_val(val_ema) >= _score_val(val_raw)
+            val = val_ema if pick_ema else val_raw
+            src_tag = "EMA" if pick_ema else "RAW"
+            history.append({"step": step, "source": src_tag, **val})
+            composite = _score_val(val)
             if composite > best_score and val["r16"] <= 1.06:
                 best_score = composite
-                best_norm_sd = {k: v.detach().cpu().clone() for k, v in norm_out.state_dict().items()}
-                best_head_sd = {k: v.detach().cpu().clone() for k, v in head.state_dict().items()}
+                best_norm_sd = {k: v.clone() for k, v in (ema_norm_sd if pick_ema else saved_raw_norm).items()}
+                best_head_sd = {k: v.clone() for k, v in (ema_head_sd if pick_ema else saved_raw_head).items()}
                 ckpt = {f"dwd_norm_out.{k}": v.to(torch.float16).contiguous() for k, v in best_norm_sd.items()}
                 ckpt.update({f"dwd_pixel_refiner.{k}": v.to(torch.float16).contiguous() for k, v in best_head_sd.items()})
                 out_ckpt = args.out_dir / f"{args.backbone}_SolH3DWDHead_FP16.safetensors"
                 save_file(ckpt, str(out_ckpt))
                 _upload_gcs(args.gcs_bucket, args.gcs_prefix, out_ckpt)
+                print(f"[NEW BEST {src_tag} @ step {step}] PSNR={val['psnr_db']:.2f} dB (score={composite:.2f})", flush=True)
 
-    # --- PHASE 3: Save curves, metrics JSON, and 1:1 crop visual comparison ---
+    # --- PHASE 3: Save curves, metrics JSON, and 1:1 crop visual comparisons ---
     hist_path = args.out_dir / "metrics_history.json"
     hist_path.write_text(json.dumps({"backbone": args.backbone, "stage_mode": args.stage_mode, "history": history}, indent=2), encoding="utf-8")
     _upload_gcs(args.gcs_bucket, args.gcs_prefix, hist_path)
@@ -1101,44 +1457,53 @@ def main() -> None:
     plt.savefig(str(curve_path), dpi=140)
     _upload_gcs(args.gcs_bucket, args.gcs_prefix, curve_path)
 
-    # 1:1 visual crop comparison on held-out val clip
-    it = torch.load(val_files[0], map_location="cpu", weights_only=True)
-    hr = it["h_raw"].to(device=device, dtype=torch.float32)
-    te = it["t_emb_row"].to(device=device, dtype=torch.float32)
-    gt = it["y_5b_u8"].to(device=device, dtype=torch.float32) / 255.0
-    grid = tuple(int(x) for x in it["grid"])
+    def _save_crop_board(vf: pathlib.Path, out_name: str, boost_shadows: bool = False):
+        it = torch.load(vf, map_location="cpu", weights_only=True)
+        hr = it["h_raw"].to(device=device, dtype=torch.float32)
+        te = it["t_emb_row"].to(device=device, dtype=torch.float32)
+        gt = it["y_5b_u8"].to(device=device, dtype=torch.float32) / 255.0
+        grid = tuple(int(x) for x in it["grid"])
 
-    norm_out.load_state_dict(norm_sd, strict=True); head.load_state_dict(head_sd, strict=True)
-    norm_out.eval(); head.eval()
-    with torch.no_grad(), torch.amp.autocast("cuda", dtype=torch.bfloat16):
-        b01 = (_fwd(hr, te, grid).float() + 1.0) * 0.5
-    norm_out.load_state_dict({k: v.to(device=device, dtype=torch.float32) for k, v in best_norm_sd.items()}, strict=True)
-    head.load_state_dict({k: v.to(device=device, dtype=torch.float32) for k, v in best_head_sd.items()}, strict=True)
-    with torch.no_grad(), torch.amp.autocast("cuda", dtype=torch.bfloat16):
-        a01 = (_fwd(hr, te, grid).float() + 1.0) * 0.5
+        norm_out.load_state_dict(norm_sd, strict=True); head.load_state_dict(head_sd, strict=True)
+        norm_out.eval(); head.eval()
+        with torch.no_grad(), torch.amp.autocast("cuda", dtype=torch.bfloat16):
+            b01 = (_fwd(hr, te, grid).float() + 1.0) * 0.5
+        norm_out.load_state_dict({k: v.to(device=device, dtype=torch.float32) for k, v in best_norm_sd.items()}, strict=True)
+        head.load_state_dict({k: v.to(device=device, dtype=torch.float32) for k, v in best_head_sd.items()}, strict=True)
+        with torch.no_grad(), torch.amp.autocast("cuda", dtype=torch.bfloat16):
+            a01 = (_fwd(hr, te, grid).float() + 1.0) * 0.5
 
-    mb, ma = eval_fidelity_metrics(b01, gt), eval_fidelity_metrics(a01, gt)
-    print(f"FINAL VAL BEFORE: {mb}", flush=True)
-    print(f"FINAL VAL AFTER:  {ma}", flush=True)
+        mb, ma = eval_fidelity_metrics(b01, gt), eval_fidelity_metrics(a01, gt)
+        print(f"FINAL VAL [{vf.name}] BEFORE: {mb}", flush=True)
+        print(f"FINAL VAL [{vf.name}] AFTER:  {ma}", flush=True)
 
-    fidx = gt.shape[0] // 2
-    _, _, H, W = gt.shape
-    cy, cx = max(0, (H - 512) // 2), max(0, (W - 512) // 2)
-    def _to_pil(t):
-        return Image.fromarray(t[fidx, :, cy:cy + 512, cx:cx + 512].clamp(0, 1).permute(1, 2, 0).mul(255).round().to(torch.uint8).cpu().numpy())
+        fidx = gt.shape[0] // 2
+        _, _, H, W = gt.shape
+        cy, cx = max(0, (H - 512) // 2), max(0, (W - 512) // 2)
 
-    imb, ima, img = _to_pil(b01), _to_pil(a01), _to_pil(gt)
-    board = Image.new("RGB", (imb.width * 3, imb.height + 34), (18, 18, 18))
-    board.paste(imb, (0, 34))
-    board.paste(ima, (imb.width, 34))
-    board.paste(img, (imb.width * 2, 34))
-    draw = ImageDraw.Draw(board)
-    draw.text((12, 10), f"Step 0 ({mb['psnr_db']} dB | {mb['sharp_ratio']}x | Luma {mb['luma_delta']:+.1f})", fill=(255, 220, 140))
-    draw.text((imb.width + 12, 10), f"Trained ({ma['psnr_db']} dB | {ma['sharp_ratio']}x | Luma {ma['luma_delta']:+.1f})", fill=(140, 255, 180))
-    draw.text((imb.width * 2 + 12, 10), "5B Video VAE GT (1.00x | Luma 0.0)", fill=(220, 230, 255))
-    board_path = args.out_dir / "comparison_1to1_before_after_5bvae.png"
-    board.save(board_path)
-    _upload_gcs(args.gcs_bucket, args.gcs_prefix, board_path)
+        def _to_pil(t, gamma_lift=False):
+            crop = t[fidx, :, cy:cy + 512, cx:cx + 512].clamp(0, 1)
+            if gamma_lift:
+                crop = crop.pow(0.55)
+            return Image.fromarray(crop.permute(1, 2, 0).mul(255).round().to(torch.uint8).cpu().numpy())
+
+        imb, ima, img = _to_pil(b01, boost_shadows), _to_pil(a01, boost_shadows), _to_pil(gt, boost_shadows)
+        board = Image.new("RGB", (imb.width * 3, imb.height + 34), (18, 18, 18))
+        board.paste(imb, (0, 34))
+        board.paste(ima, (imb.width, 34))
+        board.paste(img, (imb.width * 2, 34))
+        draw = ImageDraw.Draw(board)
+        suf = " [Shadow-Lift]" if boost_shadows else ""
+        draw.text((12, 10), f"Init ({mb['psnr_db']} dB | {mb['sharp_ratio']}x | Luma {mb['luma_delta']:+.1f}){suf}", fill=(255, 220, 140))
+        draw.text((imb.width + 12, 10), f"Trained ({ma['psnr_db']} dB | {ma['sharp_ratio']}x | Luma {ma['luma_delta']:+.1f}){suf}", fill=(140, 255, 180))
+        draw.text((imb.width * 2 + 12, 10), f"5B Video VAE GT (1.00x | Luma 0.0){suf}", fill=(220, 230, 255))
+        board_path = args.out_dir / out_name
+        board.save(board_path)
+        _upload_gcs(args.gcs_bucket, args.gcs_prefix, board_path)
+
+    _save_crop_board(val_files[0], "comparison_1to1_before_after_5bvae.png", boost_shadows=False)
+    dark_vf = next((f for f in val_files if "dark_velvet" in f.name), val_files[-1])
+    _save_crop_board(dark_vf, "comparison_1to1_dark_shadow_before_after_5bvae.png", boost_shadows=True)
     print("=== ALL DONE ===", flush=True)
 
 
