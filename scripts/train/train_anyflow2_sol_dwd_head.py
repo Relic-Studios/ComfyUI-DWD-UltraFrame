@@ -782,34 +782,60 @@ def hinged_16px_seam_loss(pred_01: torch.Tensor, floor: float = 1.00) -> tuple[t
     return F.relu(r16x - floor) + F.relu(r16y - floor), float(0.5 * (r16x + r16y).detach())
 
 
-def dark_region_local_seam_loss(pred_01: torch.Tensor, target_01: torch.Tensor) -> torch.Tensor:
-    """Directly suppresses faint 16px (Sol patch) and 32px (H3 DiT token) grids inside dark shadows & smooth regions.
-
-    Global r16 ratios are dominated by bright high-contrast edges; this loss explicitly penalizes
-    excess boundary gradient jumps ABOVE 5B-VAE GT weighted 4x harder in dark shadows (luma < 0.25),
-    plus direct gradient L1 specifically on 16px and 32px seams.
+def symmetric_boundary_curvature_loss(pred_01: torch.Tensor, target_01: torch.Tensor) -> tuple[torch.Tensor, float]:
+    """Symmetric 1st+2nd order seam matching at 16px (Sol patch) and 32px (H3 DiT token) boundaries,
+    plus two-sided |r16 - 1.0| lock so seams neither jump (>1.0) nor pinch flat (<1.0, inverse grid).
     """
-    luma_t = rgb_to_luma(target_01).detach()
-    w_x = 1.0 + 3.0 * (1.0 - 0.5 * (luma_t[:, :, :, 1:] + luma_t[:, :, :, :-1])).clamp(0.0, 1.0).pow(2)
-    w_y = 1.0 + 3.0 * (1.0 - 0.5 * (luma_t[:, :, 1:, :] + luma_t[:, :, :-1, :])).clamp(0.0, 1.0).pow(2)
+    gx_p = pred_01[:, :, :, 1:] - pred_01[:, :, :, :-1]
+    gx_t = target_01[:, :, :, 1:] - target_01[:, :, :, :-1]
+    gy_p = pred_01[:, :, 1:, :] - pred_01[:, :, :-1, :]
+    gy_t = target_01[:, :, 1:, :] - target_01[:, :, :-1, :]
 
-    gpx = pred_01[:, :, :, 1:] - pred_01[:, :, :, :-1]
-    gtx = target_01[:, :, :, 1:] - target_01[:, :, :, :-1]
-    gpy = pred_01[:, :, 1:, :] - pred_01[:, :, :-1, :]
-    gty = target_01[:, :, 1:, :] - target_01[:, :, :-1, :]
+    # Two-sided r16 ratio lock around 1.00 (prevents BOTH step grid >1.0 and pinched inverse grid <1.0!)
+    bx = gx_p[:, :, :, 15::16].abs()
+    mx = torch.ones(gx_p.shape[-1], dtype=torch.bool, device=pred_01.device)
+    mx[15::16] = False
+    ix = gx_p[:, :, :, mx].abs()
+    by = gy_p[:, :, 15::16, :].abs()
+    my = torch.ones(gy_p.shape[-2], dtype=torch.bool, device=pred_01.device)
+    my[15::16] = False
+    iy = gy_p[:, :, my, :].abs()
+    r16x = bx.mean() / (ix.mean().detach() + 1e-6)
+    r16y = by.mean() / (iy.mean().detach() + 1e-6)
+    l_r16 = (r16x - 1.0).abs() + (r16y - 1.0).abs()
 
-    loss = pred_01.new_tensor(0.0)
-    for stride, mult in ((16, 1.0), (32, 1.5)):
+    # Signed 1st-derivative & 2nd-derivative (curvature) L1 directly straddling 16px and 32px seams
+    # A 1px bright/dark border line creates large 2nd-derivative spikes on BOTH sides (off-1..off+1);
+    # matching signed 1st + 2nd derivatives to 5B-VAE GT eliminates seams with zero over-clamping!
+    l_curv = pred_01.new_tensor(0.0)
+    W = pred_01.shape[-1]
+    H = pred_01.shape[-2]
+    for stride, mult in ((16, 1.0), (32, 1.25)):
         off = stride - 1
-        ex_x = F.relu(gpx[:, :, :, off::stride].abs() - gtx[:, :, :, off::stride].abs())
-        ex_y = F.relu(gpy[:, :, off::stride, :].abs() - gty[:, :, off::stride, :].abs())
-        diff_x = (gpx[:, :, :, off::stride] - gtx[:, :, :, off::stride]).abs()
-        diff_y = (gpy[:, :, off::stride, :] - gty[:, :, off::stride, :]).abs()
-        loss = loss + mult * (
-            (w_x[:, :, :, off::stride] * (1.5 * ex_x + 0.5 * diff_x)).mean()
-            + (w_y[:, :, off::stride, :] * (1.5 * ex_y + 0.5 * diff_y)).mean()
+        # Signed 1st derivative across seam (x=off -> off+1)
+        l_d1 = F.l1_loss(gx_p[:, :, :, off::stride], gx_t[:, :, :, off::stride]) + F.l1_loss(
+            gy_p[:, :, off::stride, :], gy_t[:, :, off::stride, :]
         )
-    return loss * 6.0
+        # Signed 2nd derivative (curvature) centered on left pixel (off) and right pixel (off+1)
+        idx_x = torch.arange(off, W - 2, stride, device=pred_01.device)
+        idx_y = torch.arange(off, H - 2, stride, device=pred_01.device)
+        cx_l_p = pred_01[:, :, :, idx_x + 1] - 2.0 * pred_01[:, :, :, idx_x] + pred_01[:, :, :, idx_x - 1]
+        cx_l_t = target_01[:, :, :, idx_x + 1] - 2.0 * target_01[:, :, :, idx_x] + target_01[:, :, :, idx_x - 1]
+        cx_r_p = pred_01[:, :, :, idx_x + 2] - 2.0 * pred_01[:, :, :, idx_x + 1] + pred_01[:, :, :, idx_x]
+        cx_r_t = target_01[:, :, :, idx_x + 2] - 2.0 * target_01[:, :, :, idx_x + 1] + target_01[:, :, :, idx_x]
+        cy_l_p = pred_01[:, :, idx_y + 1, :] - 2.0 * pred_01[:, :, idx_y, :] + pred_01[:, :, idx_y - 1, :]
+        cy_l_t = target_01[:, :, idx_y + 1, :] - 2.0 * target_01[:, :, idx_y, :] + target_01[:, :, idx_y - 1, :]
+        cy_r_p = pred_01[:, :, idx_y + 2, :] - 2.0 * pred_01[:, :, idx_y + 1, :] + pred_01[:, :, idx_y, :]
+        cy_r_t = target_01[:, :, idx_y + 2, :] - 2.0 * target_01[:, :, idx_y + 1, :] + target_01[:, :, idx_y, :]
+        l_d2 = (
+            F.l1_loss(cx_l_p, cx_l_t)
+            + F.l1_loss(cx_r_p, cx_r_t)
+            + F.l1_loss(cy_l_p, cy_l_t)
+            + F.l1_loss(cy_r_p, cy_r_t)
+        )
+        l_curv = l_curv + mult * (l_d1 + 0.75 * l_d2)
+
+    return 0.35 * l_r16 + 4.0 * l_curv, float(0.5 * (r16x + r16y).detach())
 
 
 def extend_and_temporal_loss(
@@ -1015,8 +1041,8 @@ def main() -> None:
         }
 
     # --- PHASE 1: 3-Pass Zero-Swap Caching (1A: Qwen3VL -> 1B: AnyFlow2 DiT + Upscaler -> 1C: 5B Video VAE) ---
-    if args.seed_cache_prefix:
-        _download_gcs_cache(args.gcs_bucket, args.seed_cache_prefix, cache_dir)
+    for spref in [p.strip() for p in args.seed_cache_prefix.split(",") if p.strip()]:
+        _download_gcs_cache(args.gcs_bucket, spref, cache_dir)
     _download_gcs_cache(args.gcs_bucket, args.gcs_prefix, cache_dir)
     selected = TRAINING_PROMPTS[:args.num_clips]
     needed = []
@@ -1343,7 +1369,8 @@ def main() -> None:
             v["psnr_db"]
             - 2.0 * abs(1.0 - min(v["sharp_ratio"], 1.05))
             - 0.15 * abs(v["luma_delta"])
-            - 0.1 * max(0.0, v["speckle_ppm"] - 3.0)
+            - 2.5 * abs(v["r16"] - 1.0)
+            - 0.03 * max(0.0, v["speckle_ppm"] - 5.0)
         )
 
     history = []
@@ -1375,18 +1402,16 @@ def main() -> None:
         l_dc = dc_luma_and_quantile_calibration_loss(pred_01, gt)
         l_lap, sharp_r = laplacian_5b_vae_parity_loss(pred_01, gt)
         l_spk, ppm = vae_margin_zero_speckle_loss(pred_01, gt, margin=0.025)
-        l_seam, r16 = hinged_16px_seam_loss(pred_01, floor=1.00)
-        l_dark_seam = dark_region_local_seam_loss(pred_01, gt)
+        l_sym_seam, r16 = symmetric_boundary_curvature_loss(pred_01, gt)
         l_temp = extend_and_temporal_loss(pred_01, gt, anchor_17f_01=anchor, overlap_frames=int(it.get("overlap_frames", 17)))
         l_vgg = vgg(pred_01.clamp(0.0, 1.0), gt)
 
         loss = (
-            1.50 * l_rgb
+            1.60 * l_rgb
             + 0.60 * l_dc
             + 0.45 * l_lap
             + 0.35 * l_spk
-            + 0.45 * l_seam
-            + 0.55 * l_dark_seam
+            + 0.55 * l_sym_seam
             + 0.45 * l_temp
             + 0.14 * l_vgg
         )
@@ -1402,7 +1427,7 @@ def main() -> None:
             cur_lr = opt.param_groups[1]["lr"]
             print(
                 f"step {step:4d}/{args.steps} | lr={cur_lr:.2e} | loss={loss.item():.4f} "
-                f"(rgb={l_rgb.item():.4f}, dc={l_dc.item():.4f}, lap={l_lap.item():.4f}, dseam={l_dark_seam.item():.4f}) | "
+                f"(rgb={l_rgb.item():.4f}, dc={l_dc.item():.4f}, lap={l_lap.item():.4f}, sseam={l_sym_seam.item():.4f}) | "
                 f"sharp={sharp_r:.2f}x r16={r16:.3f} ppm={ppm:.1f} | {time.time()-t_train:.0f}s",
                 flush=True,
             )
@@ -1423,7 +1448,7 @@ def main() -> None:
             src_tag = "EMA" if pick_ema else "RAW"
             history.append({"step": step, "source": src_tag, **val})
             composite = _score_val(val)
-            if composite > best_score and val["r16"] <= 1.06:
+            if composite > best_score and 0.90 <= val["r16"] <= 1.08:
                 best_score = composite
                 best_norm_sd = {k: v.clone() for k, v in (ema_norm_sd if pick_ema else saved_raw_norm).items()}
                 best_head_sd = {k: v.clone() for k, v in (ema_head_sd if pick_ema else saved_raw_head).items()}
@@ -1432,7 +1457,7 @@ def main() -> None:
                 out_ckpt = args.out_dir / f"{args.backbone}_SolH3DWDHead_FP16.safetensors"
                 save_file(ckpt, str(out_ckpt))
                 _upload_gcs(args.gcs_bucket, args.gcs_prefix, out_ckpt)
-                print(f"[NEW BEST {src_tag} @ step {step}] PSNR={val['psnr_db']:.2f} dB (score={composite:.2f})", flush=True)
+                print(f"[NEW BEST {src_tag} @ step {step}] PSNR={val['psnr_db']:.2f} dB r16={val['r16']:.3f} (score={composite:.2f})", flush=True)
 
     # --- PHASE 3: Save curves, metrics JSON, and 1:1 crop visual comparisons ---
     hist_path = args.out_dir / "metrics_history.json"

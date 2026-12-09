@@ -48,12 +48,12 @@ NEED_FULL=$(python3 - << 'PYEOF'
 import os, pathlib
 from google.cloud import storage
 bname = os.environ.get("DWD_BUCKET", "gs://stream-dwd-train-614181553640").replace("gs://", "").strip("/")
-out_tag = os.environ.get("DWD_OUT_TAG", "anyflow2_dwd_parity_v7_scale")
-seed_pref = os.environ.get("DWD_SEED_CACHE_PREFIX", "").strip("/")
+out_tag = os.environ.get("DWD_OUT_TAG", "anyflow2_dwd_parity_v8_symseam")
+seed_prefs = [p.strip().strip("/") for p in os.environ.get("DWD_SEED_CACHE_PREFIX", "").split(",") if p.strip()]
 num_clips = int(os.environ.get("DWD_NUM_CLIPS", "24"))
 bucket = storage.Client().bucket(bname)
 names = set()
-for pref in [f"outputs/{out_tag}/cache/"] + ([f"{seed_pref}/cache/"] if seed_pref else []):
+for pref in [f"outputs/{out_tag}/cache/"] + [f"{p}/cache/" for p in seed_prefs]:
     for b in bucket.list_blobs(prefix=pref):
         if b.name.endswith(".pt"):
             names.add(pathlib.Path(b.name).name)
