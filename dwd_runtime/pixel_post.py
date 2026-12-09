@@ -67,7 +67,7 @@ class PixelMicroRefiner3D(nn.Module):
     Output: refined pixels of identical shape in [-1, 1] (unclamped during training for clean grads)
     """
 
-    def __init__(self, base_ch: int = 40, mid_ch: int = 64):
+    def __init__(self, base_ch: int = 32, mid_ch: int = 48):
         super().__init__()
         self.base_ch = base_ch
         self.mid_ch = mid_ch
@@ -103,14 +103,14 @@ class PixelMicroRefiner3D(nn.Module):
             size=(h, w),
             mode="bilinear",
             align_corners=False,
-        ).reshape(b, f, self.mid_ch, h, w).transpose(1, 2)
+        ).to(dtype=h1.dtype).reshape(b, f, self.mid_ch, h, w).transpose(1, 2)
 
         fused = self.up_proj(torch.cat([h1, lo_up], dim=1))
         out = self.dec1(fused)
         delta = self.out_conv(F.silu(self.out_norm(out)))
         return x_bcfhw + delta
 
-    def forward(self, x: torch.Tensor, chunk_frames: int = 13) -> torch.Tensor:
+    def forward(self, x: torch.Tensor, chunk_frames: int = 4) -> torch.Tensor:
         """Accepts (F, 3, H, W) or (B, 3, F, H, W); streams temporal chunks with 1-frame halo to stay lean."""
         was_4d = x.ndim == 4
         if was_4d:

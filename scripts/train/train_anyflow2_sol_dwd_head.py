@@ -706,7 +706,7 @@ class UnnormalizedVGGPerceptual(nn.Module):
 
     def forward(self, pred_01: torch.Tensor, target_01: torch.Tensor) -> torch.Tensor:
         T, _, H, W = pred_01.shape
-        idx = torch.linspace(0, T - 1, steps=min(T, 10), device=pred_01.device).long()
+        idx = torch.linspace(0, T - 1, steps=min(T, 8), device=pred_01.device).long()
         x, y = pred_01[idx], target_01[idx]
         if H > 512 and W > 512:
             y0 = int(torch.randint(0, H - 512 + 1, (1,)).item())
@@ -761,8 +761,10 @@ def sample_gan_crops(pred_01: torch.Tensor, target_01: torch.Tensor, num_crops: 
 
 def fft_highfreq_detail_loss(pred_01: torch.Tensor, target_01: torch.Tensor) -> torch.Tensor:
     """2D real-FFT high-frequency amplitude & log-spectrum matching (eliminates L1/MSE low-pass blur)."""
-    lp = rgb_to_luma(pred_01).float()
-    lt = rgb_to_luma(target_01).float()
+    T = pred_01.shape[0]
+    idx = torch.linspace(0, T - 1, steps=min(T, 14), device=pred_01.device).long()
+    lp = rgb_to_luma(pred_01[idx]).float()
+    lt = rgb_to_luma(target_01[idx]).float()
     fp = torch.fft.rfft2(lp, norm="ortho")
     ft = torch.fft.rfft2(lt, norm="ortho")
     _, _, H, W2 = fp.shape
@@ -1355,7 +1357,7 @@ def main() -> None:
     head.load_state_dict(head_sd, strict=True)
     head = head.to(device=device, dtype=torch.float32)
 
-    pixel_post = PixelMicroRefiner3D(base_ch=40, mid_ch=64).to(device=device, dtype=torch.float32)
+    pixel_post = PixelMicroRefiner3D(base_ch=32, mid_ch=48).to(device=device, dtype=torch.float32)
     if post_sd_init:
         pixel_post.load_state_dict(post_sd_init, strict=True)
     post_sd = {k: v.detach().cpu().float().clone() for k, v in pixel_post.state_dict().items()}
