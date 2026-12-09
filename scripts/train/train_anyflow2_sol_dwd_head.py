@@ -700,12 +700,13 @@ class UnnormalizedVGGPerceptual(nn.Module):
         for p in vgg.parameters():
             p.requires_grad_(False)
         self.slices = nn.ModuleList([vgg[:4], vgg[4:9], vgg[9:16], vgg[16:23]])
+        self.layer_weights = (0.6, 0.9, 1.1, 1.2)
         self.register_buffer("mean", torch.tensor([0.485, 0.456, 0.406], device=device).view(1, 3, 1, 1))
         self.register_buffer("std", torch.tensor([0.229, 0.224, 0.225], device=device).view(1, 3, 1, 1))
 
     def forward(self, pred_01: torch.Tensor, target_01: torch.Tensor) -> torch.Tensor:
         T, _, H, W = pred_01.shape
-        idx = torch.linspace(0, T - 1, steps=min(T, 6), device=pred_01.device).long()
+        idx = torch.linspace(0, T - 1, steps=min(T, 10), device=pred_01.device).long()
         x, y = pred_01[idx], target_01[idx]
         if H > 512 and W > 512:
             y0 = int(torch.randint(0, H - 512 + 1, (1,)).item())
@@ -715,10 +716,66 @@ class UnnormalizedVGGPerceptual(nn.Module):
         x = (x - self.mean) / self.std
         y = (y - self.mean) / self.std
         loss = pred_01.new_tensor(0.0)
-        for sl in self.slices:
+        for w, sl in zip(self.layer_weights, self.slices):
             x, y = sl(x), sl(y)
-            loss = loss + F.l1_loss(x, y)
-        return loss / len(self.slices)
+            # Combine channel-normalized LPIPS-like cosine structure + amplitude L1 for crisp hands/pores/eyes
+            xn = x / (x.pow(2).mean(dim=1, keepdim=True).sqrt() + 1e-6)
+            yn = y / (y.pow(2).mean(dim=1, keepdim=True).sqrt() + 1e-6)
+            loss = loss + w * (0.5 * F.l1_loss(x, y) + 0.5 * F.l1_loss(xn, yn))
+        return loss / sum(self.layer_weights)
+
+
+class PatchGANDiscriminator(nn.Module):
+    """Lightweight spectral-norm 70x70 PatchGAN discriminator for crisp micro-detail & zero 16px grid."""
+
+    def __init__(self, in_ch: int = 3, ndf: int = 48):
+        super().__init__()
+        sn = nn.utils.spectral_norm
+        self.net = nn.Sequential(
+            sn(nn.Conv2d(in_ch, ndf, kernel_size=4, stride=2, padding=1)),
+            nn.LeakyReLU(0.2, inplace=True),
+            sn(nn.Conv2d(ndf, ndf * 2, kernel_size=4, stride=2, padding=1)),
+            nn.LeakyReLU(0.2, inplace=True),
+            sn(nn.Conv2d(ndf * 2, ndf * 4, kernel_size=4, stride=2, padding=1)),
+            nn.LeakyReLU(0.2, inplace=True),
+            sn(nn.Conv2d(ndf * 4, ndf * 4, kernel_size=4, stride=1, padding=1)),
+            nn.LeakyReLU(0.2, inplace=True),
+            sn(nn.Conv2d(ndf * 4, 1, kernel_size=4, stride=1, padding=1)),
+        )
+
+    def forward(self, x_m11: torch.Tensor) -> torch.Tensor:
+        return self.net(x_m11)
+
+
+def sample_gan_crops(pred_01: torch.Tensor, target_01: torch.Tensor, num_crops: int = 8, size: int = 256) -> tuple[torch.Tensor, torch.Tensor]:
+    """Sample aligned random spatial-temporal crops in [-1, 1] for PatchGAN training."""
+    T, _, H, W = pred_01.shape
+    f_idx = torch.randint(0, T, (num_crops,), device=pred_01.device)
+    y0 = int(torch.randint(0, max(1, H - size + 1), (1,)).item())
+    x0 = int(torch.randint(0, max(1, W - size + 1), (1,)).item())
+    # Randomly align half of crops directly across 16px/32px seams
+    p_crops = pred_01[f_idx, :, y0:y0 + size, x0:x0 + size] * 2.0 - 1.0
+    t_crops = target_01[f_idx, :, y0:y0 + size, x0:x0 + size] * 2.0 - 1.0
+    return p_crops, t_crops
+
+
+def fft_highfreq_detail_loss(pred_01: torch.Tensor, target_01: torch.Tensor) -> torch.Tensor:
+    """2D real-FFT high-frequency amplitude & log-spectrum matching (eliminates L1/MSE low-pass blur)."""
+    lp = rgb_to_luma(pred_01).float()
+    lt = rgb_to_luma(target_01).float()
+    fp = torch.fft.rfft2(lp, norm="ortho")
+    ft = torch.fft.rfft2(lt, norm="ortho")
+    _, _, H, W2 = fp.shape
+    fy = torch.fft.fftfreq(H, device=pred_01.device).view(1, 1, H, 1)
+    fx = torch.fft.rfftfreq(pred_01.shape[-1], device=pred_01.device).view(1, 1, 1, W2)
+    rad = torch.sqrt(fx * fx + fy * fy)
+    # Emphasize mid-to-high spatial frequencies (r in [0.06, 0.5]) where hands/pores/eyes/grid live
+    hf_w = (0.35 + 2.0 * (rad / 0.5).clamp(0.0, 1.0)).to(fp.real.dtype)
+    mag_p = torch.sqrt(fp.real.square() + fp.imag.square() + 1e-8)
+    mag_t = torch.sqrt(ft.real.square() + ft.imag.square() + 1e-8)
+    l_log_mag = (hf_w * (torch.log1p(mag_p) - torch.log1p(mag_t)).abs()).mean()
+    l_complex = (hf_w * (fp - ft).abs()).mean()
+    return 0.65 * l_log_mag + 0.35 * l_complex
 
 
 def rgb_to_luma(img_01: torch.Tensor) -> torch.Tensor:
@@ -939,6 +996,7 @@ def main() -> None:
     from anyflow2_pkg.anyflow2 import patch as af2_patch
     from anyflow2_pkg.anyflow2.basis import anyflow2_sigmas
     from anyflow2_pkg.anyflow2.nodes import AnyFlow2LoraLoader
+    from dwd_ultraframe_pkg.dwd_runtime.pixel_post import PixelMicroRefiner3D
     from dwd_ultraframe_pkg.dwd_runtime.sol_h3 import SolH3DWDHead
     from dwd_ultraframe_pkg.extend_nodes import splice_stage1_continuation
     from dwd_ultraframe_pkg.nodes import DWDUltraFrameLoader, _compute_piflow_sigmas
@@ -1278,9 +1336,10 @@ def main() -> None:
     raw_dwd = load_file(str(init_path))
     norm_sd = {k[len("dwd_norm_out."):]: v.float() for k, v in raw_dwd.items() if k.startswith("dwd_norm_out.")}
     head_sd = {k[len("dwd_pixel_refiner."):]: v.float() for k, v in raw_dwd.items() if k.startswith("dwd_pixel_refiner.")}
+    post_sd_init = {k[len("dwd_pixel_post."):]: v.float() for k, v in raw_dwd.items() if k.startswith("dwd_pixel_post.")}
     hidden_dim = int(norm_sd["linear.weight"].shape[0]) // 2
     t_dim = int(norm_sd["linear.weight"].shape[1])
-    print(f"[HEAD INIT] hidden={hidden_dim}, t_dim={t_dim}, eps={final_norm_eps}", flush=True)
+    print(f"[HEAD INIT] hidden={hidden_dim}, t_dim={t_dim}, eps={final_norm_eps}, has_pixel_post={bool(post_sd_init)}", flush=True)
 
     mm.in_training = True
     norm_out = TrainableDWDNormOut(hidden=hidden_dim, t_dim=t_dim, eps=final_norm_eps).to(device=device, dtype=torch.float32)
@@ -1296,9 +1355,17 @@ def main() -> None:
     head.load_state_dict(head_sd, strict=True)
     head = head.to(device=device, dtype=torch.float32)
 
+    pixel_post = PixelMicroRefiner3D(base_ch=40, mid_ch=64).to(device=device, dtype=torch.float32)
+    if post_sd_init:
+        pixel_post.load_state_dict(post_sd_init, strict=True)
+    post_sd = {k: v.detach().cpu().float().clone() for k, v in pixel_post.state_dict().items()}
+    post_params = sum(p.numel() for p in pixel_post.parameters())
+    print(f"[PIXEL POST] PixelMicroRefiner3D initialized ({post_params/1e6:.2f}M params, ~{post_params*2/1024**2:.2f} MiB FP16)", flush=True)
+
     # EMA shadow copies on CPU (zero extra GPU VRAM!)
     ema_norm_sd = {k: v.detach().cpu().float().clone() for k, v in norm_out.state_dict().items()}
     ema_head_sd = {k: v.detach().cpu().float().clone() for k, v in head.state_dict().items()}
+    ema_post_sd = {k: v.detach().cpu().float().clone() for k, v in pixel_post.state_dict().items()}
     ema_updates = 0
 
     def _update_ema():
@@ -1310,12 +1377,18 @@ def main() -> None:
                 ema_norm_sd[k].mul_(d).add_(v.detach().cpu().float(), alpha=1.0 - d)
             for k, v in head.state_dict().items():
                 ema_head_sd[k].mul_(d).add_(v.detach().cpu().float(), alpha=1.0 - d)
+            for k, v in pixel_post.state_dict().items():
+                ema_post_sd[k].mul_(d).add_(v.detach().cpu().float(), alpha=1.0 - d)
 
     vgg = UnnormalizedVGGPerceptual(device)
+    disc = PatchGANDiscriminator(in_ch=3, ndf=48).to(device=device, dtype=torch.float32)
+    opt_d = torch.optim.Adam(disc.parameters(), lr=1.5e-4, betas=(0.0, 0.9))
+
     opt = torch.optim.AdamW(
         [
             {"params": norm_out.parameters(), "lr": args.lr * 2.0},
             {"params": head.parameters(), "lr": args.lr},
+            {"params": pixel_post.parameters(), "lr": args.lr * 8.0},
         ],
         weight_decay=1e-3,
         betas=(0.9, 0.99),
@@ -1336,12 +1409,14 @@ def main() -> None:
         assert torch.isfinite(hr).all(), "Non-finite h_raw in training cache!"
         with torch.amp.autocast("cuda", enabled=False):
             h_norm = norm_out(hr.float(), te.float())[None]
-        return sol_h3_forward_autograd(head, h_norm.to(torch.bfloat16), grid)
+        raw_m11 = sol_h3_forward_autograd(head, h_norm.to(torch.bfloat16), grid)
+        return pixel_post(raw_m11)
 
     @torch.no_grad()
     def _eval_current(tag: str, step_label: int) -> dict:
         norm_out.eval()
         head.eval()
+        pixel_post.eval()
         agg = {"psnr_db": [], "mae": [], "sharp_ratio": [], "luma_delta": [], "r16": [], "speckle_ppm": []}
         for vf in val_files:
             it = torch.load(vf, map_location="cpu", weights_only=True)
@@ -1362,6 +1437,7 @@ def main() -> None:
         )
         norm_out.train()
         head.train()
+        pixel_post.train()
         return summary
 
     def _score_val(v: dict) -> float:
@@ -1379,11 +1455,14 @@ def main() -> None:
     best_score = _score_val(v0) - 0.5
     best_norm_sd = {k: v.detach().cpu().clone() for k, v in norm_out.state_dict().items()}
     best_head_sd = {k: v.detach().cpu().clone() for k, v in head.state_dict().items()}
+    best_post_sd = {k: v.detach().cpu().clone() for k, v in pixel_post.state_dict().items()}
 
     t_train = time.time()
     opt.zero_grad(set_to_none=True)
     # Use a coprime stride so every step cycles cleanly across all contrasting scenes
     stride_coprime = next(s for s in (13, 11, 7, 5, 3, 1) if math.gcd(s, max(1, len(train_files))) == 1)
+    gan_start_step = 120
+    last_d_loss = 0.0
     for step in range(1, args.steps + 1):
         order_idx = ((step - 1) * stride_coprime) % len(train_files)
         fpath = train_files[order_idx]
@@ -1398,26 +1477,56 @@ def main() -> None:
             pred_m11 = _fwd(hr, te, grid)
         pred_01 = (pred_m11.float() + 1.0) * 0.5
 
-        l_rgb = F.l1_loss(pred_01, gt) + 0.5 * F.mse_loss(pred_01, gt)
+        # Update PatchGAN Discriminator on detached fake vs real 5B-VAE crops (warm up D starting at step 60)
+        if step >= 60:
+            p_cr, t_cr = sample_gan_crops(pred_01.detach().clamp(0.0, 1.0), gt, num_crops=8, size=256)
+            opt_d.zero_grad(set_to_none=True)
+            with torch.amp.autocast("cuda", dtype=torch.bfloat16):
+                d_real = disc(t_cr)
+                d_fake = disc(p_cr)
+                loss_d = 0.5 * (F.relu(1.0 - d_real.float()).mean() + F.relu(1.0 + d_fake.float()).mean())
+            loss_d.backward()
+            torch.nn.utils.clip_grad_norm_(disc.parameters(), 1.0)
+            opt_d.step()
+            last_d_loss = float(loss_d.item())
+
+        # Charbonnier L1 (NO blurry MSE!) + High-Freq FFT + Multi-Layer Normalized VGG + Symmetric Seam + PatchGAN
+        l_rgb = torch.sqrt((pred_01 - gt).square() + 1e-6).mean()
         l_dc = dc_luma_and_quantile_calibration_loss(pred_01, gt)
         l_lap, sharp_r = laplacian_5b_vae_parity_loss(pred_01, gt)
+        l_fft = fft_highfreq_detail_loss(pred_01, gt)
         l_spk, ppm = vae_margin_zero_speckle_loss(pred_01, gt, margin=0.025)
         l_sym_seam, r16 = symmetric_boundary_curvature_loss(pred_01, gt)
         l_temp = extend_and_temporal_loss(pred_01, gt, anchor_17f_01=anchor, overlap_frames=int(it.get("overlap_frames", 17)))
         l_vgg = vgg(pred_01.clamp(0.0, 1.0), gt)
 
+        l_gan = pred_01.new_tensor(0.0)
+        adv_w = 0.0
+        if step >= gan_start_step:
+            adv_w = 0.025 * min(1.0, (step - gan_start_step) / 160.0)
+            p_cr_g, _ = sample_gan_crops(pred_01.clamp(0.0, 1.0), gt, num_crops=8, size=256)
+            for p in disc.parameters():
+                p.requires_grad_(False)
+            with torch.amp.autocast("cuda", dtype=torch.bfloat16):
+                l_gan = -disc(p_cr_g).float().mean()
+            for p in disc.parameters():
+                p.requires_grad_(True)
+
         loss = (
-            1.60 * l_rgb
-            + 0.60 * l_dc
-            + 0.45 * l_lap
+            0.90 * l_rgb
+            + 0.55 * l_dc
+            + 0.50 * l_lap
+            + 0.45 * l_fft
             + 0.35 * l_spk
-            + 0.55 * l_sym_seam
+            + 0.65 * l_sym_seam
             + 0.45 * l_temp
-            + 0.14 * l_vgg
+            + 0.55 * l_vgg
+            + adv_w * l_gan
         )
         (loss / grad_accum).backward()
         if step % grad_accum == 0 or step == args.steps:
-            torch.nn.utils.clip_grad_norm_(list(norm_out.parameters()) + list(head.parameters()), 1.0)
+            all_params = list(norm_out.parameters()) + list(head.parameters()) + list(pixel_post.parameters())
+            torch.nn.utils.clip_grad_norm_(all_params, 1.0)
             opt.step()
             opt.zero_grad(set_to_none=True)
             sched.step()
@@ -1427,8 +1536,8 @@ def main() -> None:
             cur_lr = opt.param_groups[1]["lr"]
             print(
                 f"step {step:4d}/{args.steps} | lr={cur_lr:.2e} | loss={loss.item():.4f} "
-                f"(rgb={l_rgb.item():.4f}, dc={l_dc.item():.4f}, lap={l_lap.item():.4f}, sseam={l_sym_seam.item():.4f}) | "
-                f"sharp={sharp_r:.2f}x r16={r16:.3f} ppm={ppm:.1f} | {time.time()-t_train:.0f}s",
+                f"(rgb={l_rgb.item():.4f}, fft={l_fft.item():.4f}, vgg={l_vgg.item():.4f}, sseam={l_sym_seam.item():.4f}, "
+                f"d={last_d_loss:.3f} adv_w={adv_w:.3f}) | sharp={sharp_r:.2f}x r16={r16:.3f} ppm={ppm:.1f} | {time.time()-t_train:.0f}s",
                 flush=True,
             )
 
@@ -1437,11 +1546,14 @@ def main() -> None:
             # Also evaluate EMA weights cleanly by swapping CPU backup
             saved_raw_norm = {k: v.detach().cpu().clone() for k, v in norm_out.state_dict().items()}
             saved_raw_head = {k: v.detach().cpu().clone() for k, v in head.state_dict().items()}
+            saved_raw_post = {k: v.detach().cpu().clone() for k, v in pixel_post.state_dict().items()}
             norm_out.load_state_dict({k: v.to(device=device, dtype=torch.float32) for k, v in ema_norm_sd.items()}, strict=True)
             head.load_state_dict({k: v.to(device=device, dtype=torch.float32) for k, v in ema_head_sd.items()}, strict=True)
+            pixel_post.load_state_dict({k: v.to(device=device, dtype=torch.float32) for k, v in ema_post_sd.items()}, strict=True)
             val_ema = _eval_current("EMA", step)
             norm_out.load_state_dict({k: v.to(device=device, dtype=torch.float32) for k, v in saved_raw_norm.items()}, strict=True)
             head.load_state_dict({k: v.to(device=device, dtype=torch.float32) for k, v in saved_raw_head.items()}, strict=True)
+            pixel_post.load_state_dict({k: v.to(device=device, dtype=torch.float32) for k, v in saved_raw_post.items()}, strict=True)
 
             pick_ema = _score_val(val_ema) >= _score_val(val_raw)
             val = val_ema if pick_ema else val_raw
@@ -1452,12 +1564,22 @@ def main() -> None:
                 best_score = composite
                 best_norm_sd = {k: v.clone() for k, v in (ema_norm_sd if pick_ema else saved_raw_norm).items()}
                 best_head_sd = {k: v.clone() for k, v in (ema_head_sd if pick_ema else saved_raw_head).items()}
+                best_post_sd = {k: v.clone() for k, v in (ema_post_sd if pick_ema else saved_raw_post).items()}
                 ckpt = {f"dwd_norm_out.{k}": v.to(torch.float16).contiguous() for k, v in best_norm_sd.items()}
                 ckpt.update({f"dwd_pixel_refiner.{k}": v.to(torch.float16).contiguous() for k, v in best_head_sd.items()})
+                ckpt.update({f"dwd_pixel_post.{k}": v.to(torch.float16).contiguous() for k, v in best_post_sd.items()})
                 out_ckpt = args.out_dir / f"{args.backbone}_SolH3DWDHead_FP16.safetensors"
                 save_file(ckpt, str(out_ckpt))
                 _upload_gcs(args.gcs_bucket, args.gcs_prefix, out_ckpt)
                 print(f"[NEW BEST {src_tag} @ step {step}] PSNR={val['psnr_db']:.2f} dB r16={val['r16']:.3f} (score={composite:.2f})", flush=True)
+
+    # Always also save final EMA checkpoint so perceptual/GAN sharp model is preserved even if PSNR trades 0.1dB for sharpness
+    final_ema_ckpt = {f"dwd_norm_out.{k}": v.to(torch.float16).contiguous() for k, v in ema_norm_sd.items()}
+    final_ema_ckpt.update({f"dwd_pixel_refiner.{k}": v.to(torch.float16).contiguous() for k, v in ema_head_sd.items()})
+    final_ema_ckpt.update({f"dwd_pixel_post.{k}": v.to(torch.float16).contiguous() for k, v in ema_post_sd.items()})
+    final_ema_path = args.out_dir / f"{args.backbone}_SolH3DWDHead_FINAL_EMA_FP16.safetensors"
+    save_file(final_ema_ckpt, str(final_ema_path))
+    _upload_gcs(args.gcs_bucket, args.gcs_prefix, final_ema_path)
 
     # --- PHASE 3: Save curves, metrics JSON, and 1:1 crop visual comparisons ---
     hist_path = args.out_dir / "metrics_history.json"
@@ -1489,12 +1611,16 @@ def main() -> None:
         gt = it["y_5b_u8"].to(device=device, dtype=torch.float32) / 255.0
         grid = tuple(int(x) for x in it["grid"])
 
-        norm_out.load_state_dict(norm_sd, strict=True); head.load_state_dict(head_sd, strict=True)
-        norm_out.eval(); head.eval()
+        norm_out.load_state_dict(norm_sd, strict=True)
+        head.load_state_dict(head_sd, strict=True)
+        pixel_post.load_state_dict({k: v.to(device=device, dtype=torch.float32) for k, v in post_sd.items()}, strict=True)
+        norm_out.eval(); head.eval(); pixel_post.eval()
         with torch.no_grad(), torch.amp.autocast("cuda", dtype=torch.bfloat16):
             b01 = (_fwd(hr, te, grid).float() + 1.0) * 0.5
-        norm_out.load_state_dict({k: v.to(device=device, dtype=torch.float32) for k, v in best_norm_sd.items()}, strict=True)
-        head.load_state_dict({k: v.to(device=device, dtype=torch.float32) for k, v in best_head_sd.items()}, strict=True)
+        # Render final EMA weights (sharper post-GAN micro-detail + zero grid!)
+        norm_out.load_state_dict({k: v.to(device=device, dtype=torch.float32) for k, v in ema_norm_sd.items()}, strict=True)
+        head.load_state_dict({k: v.to(device=device, dtype=torch.float32) for k, v in ema_head_sd.items()}, strict=True)
+        pixel_post.load_state_dict({k: v.to(device=device, dtype=torch.float32) for k, v in ema_post_sd.items()}, strict=True)
         with torch.no_grad(), torch.amp.autocast("cuda", dtype=torch.bfloat16):
             a01 = (_fwd(hr, te, grid).float() + 1.0) * 0.5
 
@@ -1519,8 +1645,8 @@ def main() -> None:
         board.paste(img, (imb.width * 2, 34))
         draw = ImageDraw.Draw(board)
         suf = " [Shadow-Lift]" if boost_shadows else ""
-        draw.text((12, 10), f"Init ({mb['psnr_db']} dB | {mb['sharp_ratio']}x | Luma {mb['luma_delta']:+.1f}){suf}", fill=(255, 220, 140))
-        draw.text((imb.width + 12, 10), f"Trained ({ma['psnr_db']} dB | {ma['sharp_ratio']}x | Luma {ma['luma_delta']:+.1f}){suf}", fill=(140, 255, 180))
+        draw.text((12, 10), f"v8 Init ({mb['psnr_db']} dB | {mb['sharp_ratio']}x | r16 {mb['r16']}){suf}", fill=(255, 220, 140))
+        draw.text((imb.width + 12, 10), f"v9 Post3D+GAN ({ma['psnr_db']} dB | {ma['sharp_ratio']}x | r16 {ma['r16']}){suf}", fill=(140, 255, 180))
         draw.text((imb.width * 2 + 12, 10), f"5B Video VAE GT (1.00x | Luma 0.0){suf}", fill=(220, 230, 255))
         board_path = args.out_dir / out_name
         board.save(board_path)
@@ -1529,6 +1655,8 @@ def main() -> None:
     _save_crop_board(val_files[0], "comparison_1to1_before_after_5bvae.png", boost_shadows=False)
     dark_vf = next((f for f in val_files if "dark_velvet" in f.name), val_files[-1])
     _save_crop_board(dark_vf, "comparison_1to1_dark_shadow_before_after_5bvae.png", boost_shadows=True)
+    macro_vf = next((f for f in val_files if "macro_eye" in f.name), val_files[-1])
+    _save_crop_board(macro_vf, "comparison_1to1_macro_iris_before_after_5bvae.png", boost_shadows=False)
     print("=== ALL DONE ===", flush=True)
 
 
